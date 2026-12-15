@@ -38,6 +38,8 @@ export type CommandResult =
       readonly world: WorldState;
       readonly lastYear: AnnualBalance | null;
       readonly resolution: Resolution | null;
+      /** Closing state immediately before the final year's event draw, when it produced an event. */
+      readonly beforeEvent?: WorldState;
     }
   | { readonly ok: false; readonly error: CommandError };
 
@@ -86,6 +88,7 @@ function nextTick(world: WorldState) {
   const next: WorldState = {
     ...world,
     ...climate,
+    pendingEvent: null,
     stats,
     resources,
     traits: [...world.traits],
@@ -94,7 +97,7 @@ function nextTick(world: WorldState) {
     revision: world.revision + 1,
     age: nextAge(world.age, stats, resources),
   };
-  return { next: { ...next, ...scheduleEvent(next) }, balance };
+  return { next: { ...next, ...scheduleEvent(next) }, beforeDraw: next, balance };
 }
 
 export function executeCommand(world: WorldState, command: WorldCommand): CommandResult {
@@ -125,6 +128,18 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
         const year = nextTick(next);
         next = year.next;
         lastYear = year.balance;
+        if (i === ticks - 1 && next.pendingEvent) {
+          const prior = year.beforeDraw;
+          const beforeEvent = {
+            ...prior,
+            stats: { ...prior.stats },
+            resources: { ...prior.resources },
+            traits: [...prior.traits],
+            effects: { ...prior.effects },
+            lastEventTicks: { ...prior.lastEventTicks },
+          };
+          return { ok: true, world: next, lastYear, resolution: null, beforeEvent };
+        }
       }
       break;
     }

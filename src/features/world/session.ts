@@ -1,23 +1,28 @@
 import { createStore } from "zustand/vanilla";
 import {
-  type AnnualBalance,
-  COMMAND_VERSION,
-  createWorld,
-  executeCommand,
-  getPendingEvent,
-  type Resolution,
+  beginning,
+  record,
+  rewind,
+  decodeSave,
+  type Timeline,
+  type RecordEntry,
   type WorldState,
 } from "@/engine";
 
 export const SPEEDS = [1, 2, 5] as const;
 type Speed = (typeof SPEEDS)[number];
 type Panel =
-  "create" | "rename" | "guide" | "ledger" | "civilization" | "event" | "result" | "stats";
-type Decision = { title: string; choice: string; year: number; resolution: Resolution };
-export type GameSession = {
-  world: WorldState;
-  year: AnnualBalance | null;
-  decision: Decision | null;
+  | "create"
+  | "rename"
+  | "guide"
+  | "ledger"
+  | "civilization"
+  | "event"
+  | "result"
+  | "stats"
+  | "history"
+  | "storage";
+export type GameSession = Timeline & {
   panel: Panel | null;
   speed: Speed;
   running: boolean;
@@ -32,15 +37,21 @@ export type GameSession = {
   advance: (mode: "year" | "next" | "skip") => void;
   choose: (expected: WorldState, eventId: string, choiceId: string) => void;
   configure: (name: string, seed?: string) => void;
+  restore: (eventId: string) => void;
+  load: (text: string) => string | null;
 };
-
-function command(world: WorldState) {
-  return { version: COMMAND_VERSION, expectedRevision: world.revision } as const;
-}
 
 // One store per mounted game. Only engine commands change an existing world.
 export function createSession() {
   return createStore<GameSession>()((set, get) => {
+    function replace(timeline: Timeline) {
+      set({
+        ...timeline,
+        running: false,
+        error: null,
+        panel: timeline.world.pendingEvent ? "event" : null,
+      });
+    }
     function progress(mode: "year" | "next" | "skip" | "timer") {
       const state = get();
       const automatic = mode === "timer";
@@ -50,18 +61,21 @@ export function createSession() {
       if (!automatic && mode !== "skip" && state.world.pendingEvent) return state.open("event");
       let world = state.world;
       let year = state.year;
+      const entries: RecordEntry[] = [];
       // Bound the search even if a world can no longer produce events.
       for (let i = 0; i < (mode === "next" ? 100 : 1); i++) {
-        const result = executeCommand(world, { ...command(world), type: "ADVANCE", ticks: 1 });
-        if (!result.ok) return set({ running: false, error: "더 이상 시간을 진행할 수 없어요." });
+        const result = record({ world, year, decision: state.decision }, { type: "ADVANCE" });
+        if (!result) return set({ running: false, error: "더 이상 시간을 진행할 수 없어요." });
         world = result.world;
-        year = result.lastYear;
+        year = result.year;
+        entries.push(...result.entries);
         if (world.pendingEvent) break;
       }
       const stop = !!world.pendingEvent && (!automatic || state.stopOnEvent);
       set({
         world,
         year,
+        history: entries.length ? [...state.history, ...entries] : state.history,
         running: automatic && !stop,
         panel: stop ? "event" : null,
         error:
@@ -69,9 +83,18 @@ export function createSession() {
       });
     }
     return {
-      world: createWorld(12345),
-      year: null,
-      decision: null,
+      ...beginning(12345),
+      restore: (eventId) => {
+        const restored = rewind(get().history, eventId);
+        if (!restored) return set({ error: "이 사건은 복원할 수 없어요." });
+        replace(restored);
+      },
+      load: (text) => {
+        const parsed = decodeSave(text);
+        if (!parsed.ok) return parsed.error;
+        replace(parsed.timeline);
+        return null;
+      },
       panel: null,
       running: false,
       speed: 1,
@@ -95,24 +118,12 @@ export function createSession() {
       choose: (expected, eventId, choiceId) => {
         const { world, panel } = get();
         if (panel !== "event" || world !== expected) return;
-        const event = getPendingEvent(world);
-        const choice = event?.choices.find((item) => item.id === choiceId);
-        const result = executeCommand(world, {
-          ...command(world),
-          type: "CHOOSE",
-          eventId,
-          choiceId,
-        });
-        if (!result.ok || !result.resolution || !event || !choice)
-          return set({ error: "현재 사건에서 선택할 수 없어요." });
+        const result = record(get(), { type: "CHOOSE", eventId, choiceId });
+        if (!result) return set({ error: "현재 사건에서 선택할 수 없어요." });
         set({
           world: result.world,
-          decision: {
-            title: event.title,
-            choice: choice.title,
-            year: world.tick,
-            resolution: result.resolution,
-          },
+          decision: result.decision,
+          history: [...get().history, ...result.entries],
           panel: "result",
           running: false,
           error: null,
@@ -121,14 +132,17 @@ export function createSession() {
       configure: (name, seed) => {
         if (seed !== undefined && (!/^\d+$/.test(seed) || Number(seed) > 0xffff_ffff))
           return set({ error: "시드는 0부터 4,294,967,295까지의 정수로 입력해 주세요." });
-        let world = seed === undefined ? get().world : createWorld(Number(seed));
+        const current = seed === undefined ? get() : beginning(Number(seed));
+        let { world, history } = current;
         if (name.trim() !== world.name) {
-          const result = executeCommand(world, { ...command(world), type: "RENAME_WORLD", name });
-          if (!result.ok) return set({ error: "세계 이름을 1~40자로 입력해 주세요." });
+          const result = record(current, { type: "RENAME_WORLD", name });
+          if (!result) return set({ error: "세계 이름을 1~40자로 입력해 주세요." });
           world = result.world;
+          history = [...history, ...result.entries];
         }
         set({
           world,
+          history,
           panel: null,
           running: false,
           error: null,

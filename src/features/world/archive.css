@@ -1,0 +1,147 @@
+.game .archive-link {
+  gap: 6px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.archive-link svg {
+  color: var(--brass);
+}
+.chronicle,
+.storage {
+  overflow-wrap: anywhere;
+}
+.chronicle ol {
+  list-style: none;
+  margin: 24px 0 0 8px;
+  padding: 0;
+  border-left: 1px solid #dcb67c5c;
+}
+.chronicle li {
+  position: relative;
+  padding: 0 0 26px 24px;
+}
+.chronicle li:last-child {
+  padding-bottom: 0;
+}
+.chronicle li::before {
+  position: absolute;
+  content: "";
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: var(--brass);
+  left: -4.5px;
+  top: 6px;
+  box-shadow: 0 0 0 4px #1c2b2a;
+}
+.chronicle .year-label {
+  color: var(--brass);
+  font:
+    15px / 1.5 Georgia,
+    serif;
+  margin-bottom: 6px;
+}
+.chronicle strong {
+  font-size: 16px;
+  line-height: 1.6;
+}
+.chronicle p,
+.storage p {
+  margin-top: 4px;
+  font-size: 13px;
+}
+.chronicle .chosen {
+  margin: 9px 0;
+  color: var(--ink);
+}
+.chronicle .deltas {
+  color: var(--brass);
+  margin: 6px 0;
+}
+.game .archive-action {
+  padding: 8px 12px;
+  min-height: 38px;
+  font-size: 13px;
+  color: var(--brass);
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  flex-shrink: 0;
+  background: #0c191a6b;
+}
+.chronicle .archive-action {
+  margin: 6px 8px 0 0;
+}
+.rewind-note {
+  background: #cfac6f0b;
+  padding: 12px;
+  border-left: 2px solid var(--brass);
+  margin-top: 13px;
+}
+.save-slot,
+.file-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+}
+.save-slot div {
+  flex: 1;
+}
+.file-actions .archive-action {
+  flex: 1;
+}
+.game .archive-action:hover {
+  background: #e5c48815;
+  border-color: #e5c48889;
+}
+.file-actions label.archive-action {
+  margin: 0;
+  position: relative;
+  text-align: center;
+  cursor: pointer;
+}
+.file-actions input[type="file"] {
+  opacity: 0;
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  padding: 0;
+}
+.file-actions label:focus-within {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+}
+.storage [role="status"] {
+  color: #a1d7ae;
+}
+@media (max-width: 1140px) {
+  .archive-link span {
+    display: none;
+  }
+  .game .tools {
+    gap: 14px;
+  }
+}
+@media (max-width: 580px) {
+  .game .tools {
+    gap: 11px;
+  }
+  .game .archive-link {
+    width: 25px;
+  }
+  .game .new-world {
+    padding: 0 8px;
+  }
+  .game .archive-action {
+    padding: 8px 9px;
+  }
+}
+@media (max-width: 385px) {
+  .game .insignia span {
+    display: none;
+  }
+}

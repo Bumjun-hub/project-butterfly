@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { describeCivilization, getPendingEvent, type Resolution } from "@/engine";
-import { CORE_STATS, RESOURCES } from "@/engine/catalog";
-import { EFFECTS, TRAITS } from "@/engine/civilization";
+import { describeCivilization, getPendingEvent } from "@/engine";
+import { CORE_STATS } from "@/engine/catalog";
+import { Changes, label, Outcome } from "./Outcome";
 import { Icon } from "./Icon";
+import { History, Storage } from "./Archive";
 import type { GameSession } from "./session";
 
-const quantities = [...CORE_STATS, ...RESOURCES];
-function label(key: string) {
-  return quantities.find(({ id }) => id === key)?.label ?? key;
-}
 const headings = {
+  history: "문명 연대기",
+  storage: "저장 및 불러오기",
   create: "새 세계 만들기",
   rename: "세계 이름 변경",
   guide: "플레이 도움말",
@@ -54,10 +53,7 @@ function Configure({ game }: { game: GameSession }) {
               <Icon name="dice" size={24} />
             </button>
           </div>
-          <p>
-            같은 시드와 같은 선택으로 같은 세계를 재현할 수 있어요. 새 세계를 만들면 현재 진행
-            상황은 사라져요.
-          </p>
+          <p>새 세계를 만들면 저장하지 않은 진행 상황은 사라져요. 저장한 세계는 그대로 남아요.</p>
         </>
       )}
       <button type="submit" className="primary">
@@ -65,18 +61,6 @@ function Configure({ game }: { game: GameSession }) {
       </button>
     </form>
   );
-}
-
-function Changes({ value }: { value: Resolution["civilization"] }) {
-  const lines = [
-    ...value.gained.map((id) => `${TRAITS[id].name} 획득`),
-    ...Object.entries(EFFECTS).flatMap(([id, effect]) => {
-      const end = value.applied[id as keyof typeof EFFECTS];
-      return end === undefined ? [] : [effect.name + (end === null ? " 발생" : ` · ${end}년까지`)];
-    }),
-    ...value.ended.map((id) => `${EFFECTS[id].name} 해제`),
-  ];
-  return lines.length ? <span className="awards">{lines.join(" · ")}</span> : null;
 }
 
 function Event({ game }: { game: GameSession }) {
@@ -155,6 +139,10 @@ function Ledger({ game }: { game: GameSession }) {
 function Contents({ game }: { game: GameSession }) {
   const { decision, world } = game;
   switch (game.panel) {
+    case "storage":
+      return <Storage game={game} />;
+    case "history":
+      return <History game={game} />;
     case "create":
     case "rename":
       return <Configure game={game} />;
@@ -166,15 +154,7 @@ function Contents({ game }: { game: GameSession }) {
           <>
             <p>{decision.title}</p>
             <h3>{decision.choice}</h3>
-            <div className="deltas">
-              {Object.entries(decision.resolution.changes).map(([key, value]) => (
-                <span className={value > 0 ? "positive" : "negative"} key={key}>
-                  {label(key)} {value > 0 ? "+" : ""}
-                  {value}
-                </span>
-              ))}
-            </div>
-            <Changes value={decision.resolution.civilization} />
+            <Outcome resolution={decision.resolution} />
             <button type="button" className="primary" onClick={() => game.open(null)}>
               세계로 돌아가기
             </button>
@@ -207,7 +187,10 @@ function Contents({ game }: { game: GameSession }) {
             시대를 거쳐 도시 시대로 발전해요.
           </p>
           <h3>저장 안내</h3>
-          <p>아직 저장 기능이 없어 새로고침하면 초기화돼요. 시드와 선택 순서를 기록해 두세요.</p>
+          <p>
+            상단의 저장 메뉴에서 이 브라우저에 저장하거나 JSON 파일을 내려받으세요. 자동 저장은 되지
+            않아요. 연대기에서 사건을 다시 선택하면 이후 기록이 사라지니 먼저 저장해 두세요.
+          </p>
           <Link target="_blank" rel="noopener noreferrer" href="/about">
             프로젝트 소개 열기 ↗
           </Link>

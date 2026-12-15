@@ -24,7 +24,7 @@ test("serves an honest foundation page with the fixed design vocabulary", async 
   await expect(page.locator("html")).toHaveAttribute("lang", "ko");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("하나의 선택,무수한 세계.");
   await expect(page.getByRole("link", { name: "플레이 시작" })).toHaveAttribute("href", "/");
-  await expect(page.getByText("PHASE 06 · 문명 시뮬레이션")).toBeVisible();
+  await expect(page.getByText("PHASE 07 · 연대기와 저장")).toBeVisible();
   await expect(
     page.getByRole("region", { name: "숫자보다 깊은, 선택의 무게." }).getByRole("article"),
   ).toHaveCount(6);
@@ -53,7 +53,7 @@ test("navigates real sections with keyboard and menu links", async ({ page }) =>
   await expect(
     page.getByRole("heading", { name: "아직 쓰이지 않은 역사를 위해." }),
   ).toBeInViewport();
-  await expect(page.getByText("저장 기능은 준비 중입니다.", { exact: false })).toBeVisible();
+  await expect(page.getByText("세계를 저장할 수 있습니다.", { exact: false })).toBeVisible();
 });
 
 test("fits the viewport without horizontal scrolling", async ({ page }) => {

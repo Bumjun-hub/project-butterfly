@@ -26,7 +26,11 @@ if (!result.ok) throw new Error(result.error);
 // result.lastYear?.harvest === 274
 ```
 
-`createWorld`는 범위 밖의 시드를, `step`은 진행할 수 없는 상태를 `RangeError`로 알립니다. 외부 명령에는 `executeCommand`를 사용하세요. 실패하면 `{ ok: false, error }`를 반환하며 입력과 난수 상태가 그대로 유지됩니다. 같은 세계에서 지난 revision으로 보낸 명령은 거부됩니다. 세계 간 라우팅과 저장 파일 검증은 아직 제공하지 않습니다.
+`createWorld`는 범위 밖의 시드를, `step`은 진행할 수 없는 상태를 `RangeError`로 알립니다. 외부 명령에는 `executeCommand`를 사용하세요. 실패하면 `{ ok: false, error }`를 반환하며 입력과 난수 상태가 그대로 유지됩니다. 같은 세계에서 지난 revision으로 보낸 명령은 거부됩니다.
+
+## 연대기와 저장
+
+`beginning(seed)`로 시작해 `record(current, intent)`가 반환한 세계, 결산, 마지막 결정과 새 기록을 보관하세요. `ADVANCE`는 한 해씩 처리합니다. `rewind(history, eventId)`는 해당 사건을 다시 제시하는 별도 상태를 반환합니다. `encodeSave(timeline)`은 저장 문자열을 생성하고 한도를 넘으면 `RangeError`를 던집니다. `decodeSave(text)`가 성공할 때만 반환된 `timeline`을 사용하세요. 파일 읽기와 저장 공간 관리는 브라우저가 담당합니다.
 
 규칙 버전 4의 1틱은 1년입니다. `ADVANCE` 결과의 `lastYear`는 마지막 한 해의 결산입니다. 연초 시대와 수용력, 수확·부패·소비·부족·초과분, 출생·사망, 세입·지출·미지급·금고 초과분을 담습니다. 이름 변경과 선택은 시간을 진행하지 않아 `lastYear`가 `null`입니다. `step`은 세계만 반환합니다. 해마다 결산이 필요하면 `ADVANCE`를 1틱씩 호출하세요.
 

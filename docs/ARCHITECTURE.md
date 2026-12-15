@@ -1,12 +1,13 @@
 # 아키텍처
 
-## 현재 구현 (Phase 06)
+## 현재 구현 (Phase 07)
 
 브라우저와 터미널이 같은 TypeScript 엔진을 사용한다. 게임 화면의 Zustand 저장소가 명령을 전달하고 결과를 보관한다. 지도는 현재 세계를 읽어 Canvas 2D로 그린다. 3D/Worker/AI/백엔드는 아직 없다.
 
 ```text
 app/about/page.tsx ──> components/PossibilityAtlas.tsx (정적 SVG)
 app/page.tsx ──> features/world/Game.tsx + Panel.tsx
+                  ├── Archive.tsx (연대기, localStorage, JSON 파일)
                   ├── session.ts (Zustand) ──> engine/index.ts
                   └── rendering/island.ts (Canvas 2D)
 
@@ -20,7 +21,9 @@ scripts/simulate.ts ──> engine/index.ts
                          ├── events.ts      발생·만료·미리보기와 선택 검증
                          ├── actions.ts     행동별 비용과 효과, 복합 행동 계산
                          ├── civilization.ts  특성·상태 정의, 만료·상충, 수치 보정
-                         └── simulation.ts  명령 검증과 고정 tick
+                         ├── simulation.ts  명령 검증과 고정 tick
+                         ├── history.ts     한 해별 기록과 사건 직전 복원
+                         └── save.ts        저장 형식과 재현 검증
 
 tests/unit ──> 엔진 재현성, 입력 검증, 메타데이터, 플랫폼 독립 경계
 tests/e2e  ──> 실제 Next 서버 / Chromium
@@ -78,17 +81,15 @@ UI / 화면별 Zustand
 
 같은 상태에서 중간 개입 없이 100틱을 한 번에 실행하거나 10틱씩 열 번 실행해도 같은 결과가 나온다. 선택을 포함할 때는 선택 연도와 명령 순서도 같아야 한다. [기본 난수 규칙](adr/0002-deterministic-ticks.md)에 [사건 전용 난수열](adr/0004-year-end-events.md)을 추가했다.
 
-## 저장과 분기 계획
+## 연대기와 저장
 
-Snapshot에는 적어도 다음 항목이 필요하다.
+`Timeline`은 현재 세계, 마지막 연간 결산과 선택 결과, 역사 목록을 보관한다. 기록마다 tick과 명령 순번을 붙인다. 브라우저의 한 해 진행과 다음 사건 탐색은 모두 `record`를 통과한다. 터미널의 일괄 명령은 전체 연대기를 만들지 않는다.
 
-- schemaVersion, rulesVersion, world/timeline ID, 부모 timeline 및 fork 지점.
-- 초기 Seed, RNG 내부 상태, 진행 tick, ID/명령 순번.
-- 스탯/자원/시대, 정책, 내부 요소, 특성, 상태 효과와 만료 정보.
-- 대기 중인 사건/선택, cooldown, 해결한 선택 ID, 지연 효과 큐.
-- 역사와 인과관계 참조, 이후 결과에 영향을 주는 누적 정보.
+사건 기록은 연말 결산과 승급·효과 처리가 끝난 뒤 사건을 추첨하기 직전의 `WorldState`와 결산을 포함한다. 시드, 두 난수 상태, 재발 제한, 특성과 효과 만료 연도까지 보존한다. `rewind`는 차례대로 쌓인 기록을 해당 사건까지 깊게 복사하고 추첨만 한 번 재현한다. 발생 ID가 일치하면 이전 결정과 함께 해당 사건을 다시 제시한다.
 
-중요 사건 직전 상태를 저장한다. fork는 Snapshot을 깊게 복사하여 원본과 자식 간 가변 참조를 공유하지 않는다. 저장 어댑터는 파싱/버전/수량/참조 무결성을 검증한 뒤에만 활성 상태를 교체한다. 저장과 복원은 Phase 07, 분기는 Phase 08에서 구현한다.
+저장 형식 1은 단일 세계를 담는다. 파일 안에서 `worldId`는 시드, `timelineId`는 `root`, `parent`와 `fork`는 null이다. 현재 세계에는 대기 중인 사건도 담는다. `decodeSave`는 파일·세계·규칙 버전과 한도를 검사하고 시드부터 이름 변경과 선택을 재실행한다. 입력의 기록과 현재 상태가 재계산 결과와 모두 일치할 때만 세션을 교체한다. 슬롯과 파일은 사용자가 저장할 때만 갱신한다. [결정 근거와 제약](adr/0007-history-saves.md)을 참고한다.
+
+Phase 08에서 독립적인 자식 타임라인과 부모 관계, 전환과 비교를 구현할 예정이다.
 
 ## AI 신뢰 경계
 

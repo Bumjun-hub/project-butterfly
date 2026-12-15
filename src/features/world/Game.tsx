@@ -239,6 +239,26 @@ export function Game() {
           ))}
         </div>
         <div className="tools">
+          <button
+            type="button"
+            className="archive-link"
+            aria-label="연대기"
+            title="연대기"
+            onClick={() => open("history")}
+          >
+            <Icon name="history" />
+            <span>연대기</span>
+          </button>
+          <button
+            type="button"
+            className="archive-link"
+            aria-label="저장 및 불러오기"
+            title="저장 및 불러오기"
+            onClick={() => open("storage")}
+          >
+            <Icon name="save" />
+            <span>저장</span>
+          </button>
           <button type="button" className="new-world" onClick={() => open("create")}>
             <Icon name="plus" size={17} />새 세계
           </button>

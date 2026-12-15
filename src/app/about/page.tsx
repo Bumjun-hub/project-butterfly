@@ -100,7 +100,7 @@ export default function AboutPage() {
                 ))}
               </ol>
               <p className="planned-note">
-                문명은 스스로 성장합니다. 역사 기록과 평행세계는 준비 중입니다.
+                연대기에서 과거 사건으로 돌아갈 수 있습니다. 평행세계 비교는 준비 중입니다.
               </p>
             </div>
           </section>
@@ -116,10 +116,10 @@ export default function AboutPage() {
               농법을 연구하면 5년간 수확률이 오릅니다. 혁신기가 끝나도 학문을 사랑하는 전통은
               남습니다.
               <br />
-              지금은 브라우저에서 플레이할 수 있으며 저장 기능은 준비 중입니다.
+              연대기에서 지난 선택을 돌아보고, 브라우저나 파일에 세계를 저장할 수 있습니다.
             </p>
             <span className="development-status">
-              <span className="status-dot" /> PHASE 06 · 문명 시뮬레이션
+              <span className="status-dot" /> PHASE 07 · 연대기와 저장
             </span>
           </section>
         </main>
