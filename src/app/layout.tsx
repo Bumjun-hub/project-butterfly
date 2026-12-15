@@ -3,8 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "PROJECT BUTTERFLY — 하나의 선택, 무수한 세계.",
-  description:
-    "선택이 역사가 되고, 역사가 새로운 세계로 갈라지는 문명 시뮬레이션. PROJECT BUTTERFLY는 현재 개발 중입니다.",
+  description: "작은 섬에서 문명을 키우고, 해마다 달라지는 세계의 사건에 직접 대응해 보세요.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

@@ -1,0 +1,258 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { useStore } from "zustand";
+import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "@/engine/catalog";
+import { describeCivilization, getPendingEvent, type WorldState } from "@/engine";
+import { paintIsland } from "@/rendering/island";
+import { Butterfly, Icon } from "./Icon";
+import { createSession, type GameSession, SPEEDS } from "./session";
+import { Panel } from "./Panel";
+import "./game.css";
+
+function Island({ world }: { world: WorldState }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const ctx = canvas.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    paintIsland(ctx, world);
+  }, [world]);
+  return (
+    <div className="chart">
+      <canvas
+        width="2000"
+        height="1400"
+        ref={canvas}
+        style={{ transform: `scale(${zoom})` }}
+        role="img"
+        aria-label={`${world.name} 섬 지도 · 인구 ${world.resources.population}명`}
+      />
+      <div className="compass" aria-hidden="true">
+        <span>N</span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 100 100"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth=".9"
+        >
+          <circle cx="50" cy="50" r="37" strokeDasharray="1 3.8" />
+          <circle cx="50" cy="50" r="32" />
+          <path d="M12 12 50 44 88 12 56 50 88 88 50 56 12 88 44 50Z" opacity=".55" />
+          <path d="M50 1 57 43 96 50 57 57 50 97 43 57 4 50 43 43Z" fill="#152c30" />
+          <path
+            d="M50 1 43 43 50 50 57 43ZM50 50 96 50 57 57ZM50 50 50 97 43 57ZM50 50 4 50 43 43Z"
+            fill="currentColor"
+          />
+          <circle cx="50" cy="50" r="4" fill="#182728" />
+        </svg>
+      </div>
+      <div className="zoom">
+        <button
+          type="button"
+          disabled={zoom >= 1.75}
+          aria-label="지도 확대"
+          onClick={() => setZoom(zoom + 0.25)}
+        >
+          <Icon name="plus" />
+        </button>
+        <button type="button" aria-label="지도 원래 크기" onClick={() => setZoom(1)}>
+          <Icon name="fit" size={16} />
+        </button>
+        <button
+          type="button"
+          disabled={zoom <= 0.75}
+          aria-label="지도 축소"
+          onClick={() => setZoom(zoom - 0.25)}
+        >
+          <Icon name="minus" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Overview({ game }: { game: GameSession }) {
+  const { world, open } = game;
+  const civilization = describeCivilization(world);
+  const count = civilization.traits.length + civilization.effects.length;
+  return (
+    <aside className="overview" aria-label="문명 현황">
+      <div className="world-title">
+        <div className="age">
+          <i />
+          {CIVILIZATION_AGES.find((a) => a.id === world.age)?.label}
+        </div>
+        <div className="name-line">
+          <h1 title={world.name}>{world.name}</h1>
+          <button type="button" aria-label="세계 이름 변경" onClick={() => open("rename")}>
+            <Icon name="edit" size={15} />
+          </button>
+        </div>
+        <div className="seed">
+          SEED &nbsp;{world.seed}
+          <i />
+          <Icon name={world.weather === "rain" ? "rain" : "sun"} size={16} />
+          {world.weather === "rain" ? "비" : "맑음"}
+        </div>
+      </div>
+      <div className="status-board">
+        <button className="section-link" type="button" onClick={() => open("stats")}>
+          문명 지표
+          <Icon name="guide" size={15} />
+        </button>
+        <div className="indicators">
+          {CORE_STATS.map(({ id, label }) => (
+            <div key={id} className={`indicator ${id}`}>
+              <Icon name={id} size={17} />
+              <span>{label}</span>
+              <div className="meter">
+                <i style={{ width: `${world.stats[id]}%` }} />
+              </div>
+              <strong>{world.stats[id]}</strong>
+            </div>
+          ))}
+        </div>
+        <div className="reports">
+          <button type="button" onClick={() => open("civilization")}>
+            <Icon name="sparkle" />
+            특성과 효과 <b>{count}</b>
+            <Icon name="arrow" size={16} />
+          </button>
+          <button type="button" onClick={() => open("ledger")}>
+            <Icon name="book" />
+            연간 결산
+            <Icon name="arrow" size={16} />
+          </button>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+function Clock({ game }: { game: GameSession }) {
+  const { world, running, speed, toggle, advance, setSpeed, open, decision } = game;
+  const pending = getPendingEvent(world);
+  return (
+    <section className="clock" aria-label="시간 조작">
+      {pending ? (
+        <button type="button" className="notice" onClick={() => open("event")}>
+          <Icon name="sparkle" />
+          {pending.title} · 선택하기
+          <Icon name="arrow" />
+        </button>
+      ) : decision ? (
+        <button type="button" className="notice recap" onClick={() => open("result")}>
+          {decision.year}년 · {decision.choice}
+          <Icon name="arrow" size={16} />
+        </button>
+      ) : null}
+      {!game.panel && game.error && <p role="alert">{game.error}</p>}
+      <div className="timeline">
+        <div className="date">
+          <strong>
+            {world.tick}
+            <small>년</small>
+          </strong>
+          <span>{running ? "진행 중" : "일시정지"}</span>
+        </div>
+        <button
+          type="button"
+          className="play"
+          aria-label={running ? "일시정지" : "자동 진행"}
+          title="진행 / 정지 (Space)"
+          onClick={toggle}
+        >
+          <Icon name={running ? "pause" : "play"} size={21} />
+        </button>
+        <div className="rates">
+          {SPEEDS.map((rate) => (
+            <button
+              type="button"
+              key={rate}
+              aria-pressed={speed === rate}
+              aria-label={`${rate}배속`}
+              onClick={() => setSpeed(rate)}
+            >
+              {rate}×
+            </button>
+          ))}
+        </div>
+        <div className="steps">
+          <button type="button" onClick={() => advance("year")} disabled={running}>
+            <Icon name="step" size={16} />
+            1년 진행
+          </button>
+          <button type="button" onClick={() => advance("next")} disabled={running}>
+            <Icon name="next" size={16} />
+            다음 사건
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function Game() {
+  const [store] = useState(() => createSession());
+  const game = useStore(store);
+  const { world, running, speed, tick, open, pause, toggle } = game;
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setTimeout(() => tick(world), 1000 / speed);
+    return () => window.clearTimeout(timer);
+  }, [running, speed, world, tick]);
+  useEffect(() => {
+    function hidden() {
+      if (document.hidden) pause();
+    }
+    function key(event: KeyboardEvent) {
+      if (event.code === "Space" && !event.repeat && event.target === document.body) {
+        event.preventDefault();
+        toggle();
+      }
+    }
+    document.addEventListener("visibilitychange", hidden);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("visibilitychange", hidden);
+      document.removeEventListener("keydown", key);
+    };
+  }, [pause, toggle]);
+  return (
+    <main className="game">
+      <header className="game-bar">
+        <div className="insignia">
+          <Butterfly />
+          <span>
+            PROJECT<strong>BUTTERFLY</strong>
+          </span>
+        </div>
+        <div className="stock">
+          {RESOURCES.map(({ id, label }) => (
+            <div key={id} className={`stock-item ${id}`}>
+              <Icon name={id} size={24} />
+              <span>{label}</span>
+              <strong>{world.resources[id].toLocaleString("ko-KR")}</strong>
+            </div>
+          ))}
+        </div>
+        <div className="tools">
+          <button type="button" className="new-world" onClick={() => open("create")}>
+            <Icon name="plus" size={17} />새 세계
+          </button>
+          <button type="button" aria-label="플레이 도움말" onClick={() => open("guide")}>
+            <Icon name="guide" size={22} />
+          </button>
+        </div>
+      </header>
+      <div className={`seascape ${world.weather}`}>
+        <Island world={world} />
+        <Overview game={game} />
+        <Clock game={game} />
+      </div>
+      {game.panel && <Panel key={game.panel} game={game} />}
+    </main>
+  );
+}

@@ -1,12 +1,14 @@
 # 아키텍처
 
-## 현재 구현 (Phase 05)
+## 현재 구현 (Phase 06)
 
-Next.js 소개 화면은 정적인 설계 메타데이터만 읽는다. 세계의 생성과 진행은 React 없이 순수 TypeScript로 실행한다. Node 실행기는 입력을 해석하고 세계 상태를 JSON으로 출력한다. Zustand/3D/Worker/AI/백엔드는 아직 없다.
+브라우저와 터미널이 같은 TypeScript 엔진을 사용한다. 게임 화면의 Zustand 저장소가 명령을 전달하고 결과를 보관한다. 지도는 현재 세계를 읽어 Canvas 2D로 그린다. 3D/Worker/AI/백엔드는 아직 없다.
 
 ```text
-app/page.tsx ──> components/PossibilityAtlas.tsx (정적 SVG)
-      └───────> engine/catalog.ts (고정 어휘/타입)
+app/about/page.tsx ──> components/PossibilityAtlas.tsx (정적 SVG)
+app/page.tsx ──> features/world/Game.tsx + Panel.tsx
+                  ├── session.ts (Zustand) ──> engine/index.ts
+                  └── rendering/island.ts (Canvas 2D)
 
 scripts/simulate.ts ──> engine/index.ts
                          ├── world.ts       정착지 생성과 초기값
@@ -57,7 +59,7 @@ tests/e2e  ──> 실제 Next 서버 / Chromium
 ## 목표 데이터 흐름
 
 ```text
-UI / 추후 Zustand
+UI / 화면별 Zustand
   → 직렬화 가능한 Command
   → 실행 어댑터 (추후 Web Worker)
   → Simulation / Action 사전 검증
@@ -95,6 +97,7 @@ AI 어댑터 → 구조화 스키마 검증 → 허용 행동 타입/대상 검�
 ## 도구와 의존성
 
 - Next/React: 현재 화면과 라우팅.
+- Zustand 5.1.0을 사용한 [화면별 세션과 시간 진행](adr/0006-browser-session.md).
 - TypeScript: strict, noUncheckedIndexedAccess, exactOptionalPropertyTypes.
 - Biome: React/Next 권장 규칙 + any 금지 + engine import 제약. lint와 포맷을 담당한다.
 - Vitest: Node 환경, 단위/구조 테스트. jsdom/React Testing Library는 아직 필요하지 않다.
