@@ -10,6 +10,7 @@ import {
   decodeSave,
   type RecordEntry,
   type WorldState,
+  getPendingEvent,
 } from "@/engine";
 
 export const SPEEDS = [1, 2, 5] as const;
@@ -40,7 +41,7 @@ export type GameSession = Multiverse & {
   setSpeed: (speed: Speed) => void;
   setStop: (stop: boolean) => void;
   tick: (expected: WorldState, month: number) => void;
-  advance: (mode: "month" | "year" | "next" | "skip") => void;
+  advance: (mode?: "month" | "year" | "next" | "skip") => void;
   choose: (expected: WorldState, eventId: string, choiceId: string) => void;
   configure: (name: string, seed?: string) => void;
   restore: (eventId: string) => void;
@@ -62,15 +63,28 @@ export function createSession() {
         panel: timeline.world.pendingEvent ? "event" : null,
       });
     }
-    function progress(mode: "month" | "year" | "next" | "skip" | "timer") {
+    function progress(mode: "month" | "year" | "next" | "skip" | "timer" = "month") {
       const state = get();
       const automatic = mode === "timer";
-      if (mode === "skip" && state.panel !== "event") return;
+      if (mode === "skip" && (state.panel !== "event" || !state.world.pendingEvent)) return;
       if (automatic && (!state.running || state.panel)) return;
       if (!automatic && state.panel && mode !== "skip") return;
       if (!automatic && mode !== "skip" && state.world.pendingEvent) return state.open("event");
-      if ((automatic || mode === "month") && state.month < 11) {
-        set({ month: state.month + 1, error: null });
+      // In December the annual transition already expires an unanswered offer.
+      if (mode !== "year" && mode !== "next" && state.month < 11) {
+        if (mode === "skip") {
+          const offer = getPendingEvent(state.world);
+          if (!offer) return;
+          const result = record(state, { type: "SKIP_EVENT", eventId: offer.eventId });
+          if (!result) return set({ error: "이 사건을 넘길 수 없어요." });
+          set({
+            world: result.world,
+            history: [...state.history, ...result.entries],
+            month: state.month + 1,
+            panel: null,
+            error: null,
+          });
+        } else set({ month: state.month + 1, error: null });
         return;
       }
       let world = state.world;

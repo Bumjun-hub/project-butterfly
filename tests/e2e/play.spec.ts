@@ -42,6 +42,7 @@ test("shows a responsive island, progresses one year, and exposes annual account
   await page.getByRole("button", { name: "지도 확대" }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-zoom", "1.25");
   await page.getByRole("button", { name: "지도 원래 크기" }).click();
+  await page.getByLabel("추가 진행 옵션").click();
   await page.getByRole("button", { name: "1년 진행" }).click();
   await expect(page.getByText("1년", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: /102명/ })).toBeVisible();
@@ -89,7 +90,10 @@ test("pauses, changes speed, skips an event and supports uninterrupted play", as
   await newWorld(page);
   await page.getByRole("button", { name: "다음 사건" }).click();
   await page.getByRole("button", { name: /개입하지 않고/ }).click();
-  await expect(page.getByText("3년", { exact: true })).toBeVisible();
+  await expect(page.locator(".calendar strong")).toHaveText("2년");
+  await expect(page.locator(".calendar b")).toHaveText("2월");
+  await page.getByRole("button", { name: "1개월 진행" }).click();
+  await expect(page.locator(".calendar b")).toHaveText("3월");
   await page.getByRole("button", { name: "플레이 도움말" }).click();
   await page.getByRole("checkbox").uncheck();
   await page.keyboard.press("Escape");

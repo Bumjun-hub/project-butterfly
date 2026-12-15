@@ -350,14 +350,36 @@ function Clock({ game }: { game: GameSession }) {
           ))}
         </div>
         <div className="steps">
-          <button type="button" onClick={() => advance("month")} disabled={running}>
-            <Icon name="step" size={16} />
-            1개월 진행
-          </button>
-          <button type="button" onClick={() => advance("year")} disabled={running}>
-            <Icon name="step" size={16} />
-            1년 진행
-          </button>
+          <div className="month-step">
+            <button type="button" onClick={() => advance()} disabled={running}>
+              <Icon name="step" size={16} />
+              1개월 진행
+            </button>
+            <details
+              key={running ? "active" : "paused"}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.open = false;
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.currentTarget.open = false;
+                  e.currentTarget.querySelector("summary")?.focus();
+                }
+              }}
+            >
+              <summary aria-label="추가 진행 옵션" title="추가 진행 옵션" />
+              <button
+                type="button"
+                disabled={running}
+                onClick={(e) => {
+                  e.currentTarget.closest("details")?.removeAttribute("open");
+                  advance("year");
+                }}
+              >
+                1년 진행
+              </button>
+            </details>
+          </div>
           <button type="button" onClick={() => advance("next")} disabled={running}>
             <Icon name="next" size={16} />
             다음 사건

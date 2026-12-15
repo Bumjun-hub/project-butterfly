@@ -112,7 +112,7 @@ function Event({ game }: { game: GameSession }) {
         ))}
       </div>
       <button type="button" className="subtle" onClick={() => game.advance("skip")}>
-        개입하지 않고 1년 진행
+        개입하지 않고 1개월 진행
       </button>
     </>
   );
@@ -196,8 +196,9 @@ function Contents({ game }: { game: GameSession }) {
           <h3>시간의 흐름</h3>
           <p>
             재생 버튼이나 스페이스바로 시간을 시작하고 멈춰요. 1배속에서는 약 1초에 한 달이 흘러요.
-            12월이 지나면 한 해의 수확·인구·재정을 정산하고 사건을 추첨해요. ‘다음 사건’은 최대
-            100년 동안 다음 결정을 찾아요.
+            ‘1개월 진행’ 옆에 있는 화살표를 열면 한 번만 1년을 진행할 수 있어요. 12월이 지나면 한
+            해의 수확·인구·재정을 정산하고 사건을 추첨해요. ‘다음 사건’은 최대 100년 동안 다음
+            결정을 찾아요.
           </p>
           <label className="stop-rule">
             <input

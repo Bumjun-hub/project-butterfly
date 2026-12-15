@@ -1,4 +1,30 @@
 import { test, expect } from "@playwright/test";
+
+test("each monthly click changes the date by one month at every speed", async ({ page }, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const clock = page.getByRole("region", { name: "시간 조작" });
+  const step = clock.getByRole("button", { name: "1개월 진행", exact: true });
+  const population = page.locator(".stock-item.population strong");
+  await expect(clock.getByRole("button", { name: "1년 진행" })).toHaveCount(0);
+  for (let i = 0; i <= 13; i++) {
+    if (i === 4 || i === 8)
+      await clock.getByRole("button", { name: i === 4 ? "2배속" : "5배속" }).click();
+    if (i) await step.click();
+    await expect(clock.locator(".calendar strong")).toHaveText(`${Math.floor(i / 12)}년`);
+    await expect(clock.locator(".calendar b")).toHaveText(`${(i % 12) + 1}월`);
+    await expect(population).toHaveText(i < 12 ? "100" : "102");
+  }
+  await clock.getByLabel("추가 진행 옵션").click();
+  await page.screenshot({ path: info.outputPath("step-options.png") });
+  await clock.getByRole("button", { name: "1년 진행" }).click();
+  await expect(clock.locator(".calendar strong")).toHaveText("2년");
+  await expect(clock.getByRole("button", { name: "1년 진행" })).toHaveCount(0);
+  await step.click();
+  await expect(clock.locator(".calendar b")).toHaveText("3월");
+  await expect(clock.locator(".calendar strong")).toHaveText("2년");
+});
+
 test("advances one month and follows residents without changing the calendar", async ({
   page,
 }, info) => {

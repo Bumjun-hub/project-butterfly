@@ -511,6 +511,53 @@
 .steps svg {
   color: var(--brass);
 }
+.month-step {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  background: #cfb16d12;
+  color: var(--brass);
+}
+.month-step > button {
+  padding: 0 9px;
+}
+.month-step details {
+  position: relative;
+}
+.month-step summary {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  width: 32px;
+  border-left: 1px solid var(--rule);
+  cursor: pointer;
+}
+.month-step summary::-webkit-details-marker {
+  display: none;
+}
+.month-step summary::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-top: 1.5px solid;
+  border-left: 1.5px solid;
+  transform: translateY(2px) rotate(45deg);
+}
+.month-step [open] summary::after {
+  transform: translateY(-2px) rotate(225deg);
+}
+.month-step :where(details) button {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 8px);
+  right: 0;
+  width: 126px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+  background: #142325;
+  box-shadow: 0 6px 20px #0006;
+}
 .clock .notice {
   display: flex;
   margin: 0 auto 14px;

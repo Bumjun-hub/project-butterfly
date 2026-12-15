@@ -6,20 +6,38 @@ describe("browser game session", () => {
   it("settles once after twelve months and restores a partial year", () => {
     const { getState } = createSession();
     const game = getState();
-    for (let i = 0; i < 11; i++) game.advance("month");
+    for (let i = 0; i < 11; i++) game.advance();
     expect(getState().month).toBe(11);
     expect(getState().world).toBe(game.world);
     const saved = encodeSave(getState());
     for (const month of [-1, 12, 3.25, "9", null]) {
       expect(decodeSave(JSON.stringify({ ...JSON.parse(saved), month })).ok).toBe(false);
     }
-    game.advance("month");
+    game.advance();
     expect(getState().world).toEqual(step(game.world));
     expect(getState().month).toBe(0);
     expect(game.load(saved)).toBeNull();
     expect(getState().month).toBe(11);
     game.advance("month");
     expect(getState().world).toEqual(step(game.world));
+  });
+  it("skips a December offer at the annual boundary without a second settlement", () => {
+    const { getState } = createSession();
+    const game = getState();
+    game.configure("나래", "0");
+    game.advance("next");
+    const before = getState().world;
+    game.open(null);
+    game.setStop(false);
+    game.toggle();
+    for (let m = 0; m < 11; m++) game.tick(before, m);
+    game.open("event");
+    game.advance("skip");
+    expect(getState().month).toBe(0);
+    expect(getState().world).toEqual(step(before));
+    expect(getState().history.filter((e) => e.kind === "skip")).toHaveLength(1);
+    expect(game.load(encodeSave(getState()))).toBeNull();
+    expect(getState().world).toEqual(step(before));
   });
   it("keeps branch calendars separate across checkout, saves and rewinds", () => {
     const { getState } = createSession();
@@ -141,6 +159,17 @@ describe("browser game session", () => {
     game.choose(first, "0-2-harvest", "study");
     expect(getState().world).toBe(second);
     game.advance("skip");
-    expect(getState().world).toEqual(step(second));
+    expect(getState().world).toMatchObject({
+      ...second,
+      pendingEvent: null,
+      revision: second.revision + 1,
+    });
+    expect(getState().month).toBe(1);
+    expect(game.load(encodeSave(getState()))).toBeNull();
+    expect(getState().world.pendingEvent).toBeNull();
+    expect(getState().month).toBe(1);
+    game.advance();
+    expect(getState().month).toBe(2);
+    expect(getState().world.tick).toBe(second.tick);
   });
 });

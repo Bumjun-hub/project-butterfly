@@ -139,6 +139,7 @@ test("retains a playable 2D map if WebGL is unavailable", async ({ page }) => {
   await expect(page.getByRole("button", { name: "지도 오른쪽 회전" })).toHaveCount(0);
   await click(page, "지도 확대");
   await expect(canvas).toHaveAttribute("style", /1.25/);
+  await page.getByLabel("추가 진행 옵션").click();
   await click(page, "1년 진행");
   await expect(canvas).toHaveAccessibleName(/102명 · 2D/);
 });

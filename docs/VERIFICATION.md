@@ -1,5 +1,14 @@
 # 실행 검증 기록
 
+## Phase 10 이후 기본 월 단위 진행
+
+2026-12-15 Windows PowerShell에서 검증했다.
+
+- `npm run check` 종료 코드 0. Biome 98개 파일, 전체 및 엔진 타입 검사, Vitest 12개 파일 105개 테스트, Next.js 빌드, 프로덕션 Chromium 36개 통과.
+- `node_modules/.bin/playwright.cmd test --config playwright.active.config.ts tests/e2e/month.spec.ts tests/e2e/play.spec.ts tests/e2e/consequences.spec.ts tests/e2e/island.spec.ts --trace off`로 개발 서버의 관련 검사 18개 통과. 임시 설정은 제거했다.
+- 1280×720과 390×844에서 1·2·5배속을 바꿔 가며 13회 클릭해 0년 1월부터 1년 2월까지 매번 한 달만 진행됨을 확인했다. 메뉴에서 1년을 넘긴 뒤 기본 버튼으로 2년 3월에 도달했다. 별도 시드에서 사건을 넘기면 2년 1월에서 2월로 넘어갔다.
+- 단위 테스트에서 연중에 넘긴 사건의 저장·복원과 12월에 사건을 넘길 때 결산 및 만료 기록이 한 번만 발생하는지 확인했다.
+
 ## Phase 10 이후 월별 진행과 주민 관찰
 
 2026-12-15 Windows PowerShell에서 검증했다.

@@ -171,7 +171,8 @@ function upgradeTimeline(data: Record<string, unknown>) {
   if (!upgradeWorld(data.world) || !Array.isArray(data.history)) return false;
   if (data.decision !== null && !upgradeDecision(data.decision)) return false;
   return data.history.every((entry: unknown) => {
-    if (!object(entry) || entry.kind === "impact" || "causeId" in entry) return false;
+    if (!object(entry) || entry.kind === "impact" || "causeId" in entry || "manual" in entry)
+      return false;
     if (entry.kind === "event") return object(entry.snapshot) && upgradeWorld(entry.snapshot.world);
     if (entry.kind === "choice") return upgradeDecision(entry.decision);
     return true;
@@ -217,7 +218,7 @@ function replay(
   if (!equal(data.history[0], history[0])) return bad;
   let current: Present = origin;
   let modernDecisionSeen = false;
-  // Only names and decision IDs are inputs. Recompute all numeric changes and snapshots.
+  // Replay renames, decisions and explicit skips. An automatic expiry belongs to ADVANCE.
   for (let i = 0; i < revision; i++) {
     const input: unknown = data.history[history.length];
     let next: ReturnType<typeof record>;
@@ -228,6 +229,13 @@ function replay(
       typeof input.name === "string"
     ) {
       next = record(current, { type: "RENAME_WORLD", name: input.name });
+    } else if (
+      object(input) &&
+      input.kind === "skip" &&
+      input.manual === true &&
+      typeof input.eventId === "string"
+    ) {
+      next = record(current, { type: "SKIP_EVENT", eventId: input.eventId });
     } else if (
       object(input) &&
       input.tick === current.world.tick &&

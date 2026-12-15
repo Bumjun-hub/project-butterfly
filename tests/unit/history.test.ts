@@ -88,6 +88,8 @@ describe("chronicle and event snapshots", () => {
   it("records expired offers, effect expiry and age transitions during unattended time", () => {
     const { game, getState } = market();
     game.advance("skip");
+    expect(getState().month).toBe(1);
+    game.advance("year");
     game.advance("year");
     expect(getState().history).toContainEqual(
       expect.objectContaining({ kind: "skip", tick: 5, eventId: "0-5-market" }),

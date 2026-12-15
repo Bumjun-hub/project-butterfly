@@ -37,7 +37,7 @@ export type RecordEntry = { tick: number; revision: number } & (
     }
   | { kind: "impact"; impact: Impact }
   | { kind: "choice"; decision: Decision }
-  | { kind: "skip"; eventId: string; title: string }
+  | { kind: "skip"; eventId: string; title: string; manual?: true }
 );
 export interface Present {
   world: WorldState;
@@ -61,6 +61,7 @@ export function beginning(seed: number): Timeline {
 
 type Intent =
   | { type: "ADVANCE" }
+  | { type: "SKIP_EVENT"; eventId: string }
   | { type: "CHOOSE"; eventId: string; choiceId: string }
   | { type: "RENAME_WORLD"; name: string };
 
@@ -80,6 +81,16 @@ export function record(current: Present, intent: Intent) {
   let decision = current.decision;
   if (intent.type === "RENAME_WORLD") {
     entries.push({ ...stamp, kind: "rename", name: world.name });
+  } else if (intent.type === "SKIP_EVENT") {
+    const offer = getPendingEvent(before);
+    if (!offer) return null;
+    entries.push({
+      ...stamp,
+      kind: "skip",
+      eventId: offer.eventId,
+      title: offer.title,
+      manual: true,
+    });
   } else if (resolution) {
     const offer = getPendingEvent(before);
     const choice = offer?.choices.find((item) => item.id === resolution.choiceId);

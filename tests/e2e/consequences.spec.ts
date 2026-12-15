@@ -14,7 +14,7 @@ test("traces a delayed change back through a follow-up decision", async ({ page 
   await expect(dialog).toContainText("안정이 40 이상");
   await button("세계로 돌아가기").click();
   await button("다음 사건").click();
-  await button("개입하지 않고 1년 진행").click();
+  await button("개입하지 않고 1개월 진행").click();
   await button("다음 사건").click();
   await expect(dialog).toHaveAccessibleName("손을 멈춘 장인들");
   await expect(dialog).toContainText("2년 선택에서 이어진 사건");

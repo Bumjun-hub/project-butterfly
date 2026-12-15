@@ -1,7 +1,13 @@
 import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "./catalog";
 import { modifiers, refreshEffects, validCivilization } from "./civilization";
-import { type Impact, settleConsequences, validConsequences } from "./consequences";
-import { type Resolution, resolveChoice, scheduleEvent, validEvents } from "./events";
+import { afterOffer, type Impact, settleConsequences, validConsequences } from "./consequences";
+import {
+  getPendingEvent,
+  type Resolution,
+  resolveChoice,
+  scheduleEvent,
+  validEvents,
+} from "./events";
 import { isUint32 } from "./random";
 import { type AnnualBalance, settleResources } from "./resources";
 import { AGES, LIMITS, nextAge } from "./rules";
@@ -17,6 +23,7 @@ export type WorldCommand = {
   readonly expectedRevision: number;
 } & (
   | { readonly type: "ADVANCE"; readonly ticks: number }
+  | { readonly type: "SKIP_EVENT"; readonly eventId: string }
   | { readonly type: "RENAME_WORLD"; readonly name: string }
   | { readonly type: "CHOOSE"; readonly eventId: string; readonly choiceId: string }
 );
@@ -171,16 +178,28 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
       if (!choice.ok) return choice;
       return { ...choice, lastYear: null };
     }
+    case "SKIP_EVENT":
     case "RENAME_WORLD": {
-      const name = typeof command.name === "string" ? command.name.trim() : "";
-      if (!validName(name) || name === world.name) return { ok: false, error: "INVALID_NAME" };
+      let name = world.name;
+      if (command.type === "SKIP_EVENT") {
+        if (typeof command.eventId !== "string") return { ok: false, error: "INVALID_COMMAND" };
+        if (getPendingEvent(world)?.eventId !== command.eventId)
+          return { ok: false, error: "STALE_EVENT" };
+      } else {
+        name = typeof command.name === "string" ? command.name.trim() : "";
+        if (!validName(name) || name === world.name) return { ok: false, error: "INVALID_NAME" };
+      }
       if (!Number.isSafeInteger(world.revision + 1)) {
         return { ok: false, error: "COUNTER_OVERFLOW" };
       }
       next = {
         ...world,
         name,
-        consequences: world.consequences.map((item) => ({ ...item })),
+        pendingEvent: command.type === "SKIP_EVENT" ? null : world.pendingEvent,
+        consequences:
+          command.type === "SKIP_EVENT"
+            ? afterOffer(world)
+            : world.consequences.map((item) => ({ ...item })),
         revision: world.revision + 1,
         stats: { ...world.stats },
         resources: { ...world.resources },
