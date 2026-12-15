@@ -1,4 +1,5 @@
 import type { Action } from "./actions";
+import { activeEffects, TRAITS } from "./civilization";
 import { AGES } from "./rules";
 import type { WorldState } from "./world";
 
@@ -7,6 +8,7 @@ interface Choice {
   title: string;
   risk: string;
   actions: readonly Action[];
+  unlocked?: (world: WorldState) => boolean;
 }
 
 export interface EventDefinition {
@@ -100,6 +102,13 @@ export const EVENTS = [
         risk: "수익이 부족하면 국고를 더 써야 한다.",
         actions: [sell, research],
       },
+      {
+        id: "fair",
+        title: "곡물 장터를 열고 주민에게 배급한다",
+        risk: "거래와 배급에 모두 식량이 든다.",
+        unlocked: ({ effects }) => activeEffects(effects).includes("boom"),
+        actions: [sell, share],
+      },
     ],
   },
   {
@@ -108,7 +117,11 @@ export const EVENTS = [
     title: "광장의 구호",
     description: "생활이 팍팍해진 주민들이 광장에 모였다. 상인과 농민이 서로 다른 해법을 요구한다.",
     significance: "민심과 제도에 대한 신뢰",
-    eligible: ({ stats }) => stats.happiness <= 55 || stats.stability <= 50,
+    eligible: ({ stats, effects }) =>
+      stats.happiness <= 55 ||
+      stats.stability <= 50 ||
+      effects.scarcity === null ||
+      effects.unrest === null,
     priority: 2,
     weight: 2,
     cooldown: 4,
@@ -145,9 +158,12 @@ export const EVENTS = [
     title: "강 건너의 빈 땅",
     description: "마을이 수용 한계에 가까워졌다. 강 건너 숲을 개간하자는 제안이 들어왔다.",
     significance: "영토와 인구 수용력",
-    eligible: ({ age, resources }) =>
+    eligible: ({ age, resources, traits }) =>
       age !== "settlement" &&
-      resources.population * 10 >= resources.territory * AGES[age].capacityPerLand * 9,
+      resources.population * 100 >=
+        resources.territory *
+          AGES[age].capacityPerLand *
+          (traits.includes("pioneers") ? TRAITS.pioneers.occupancyPercent : 90),
     priority: 1,
     weight: 3,
     cooldown: 12,
@@ -195,6 +211,13 @@ export const EVENTS = [
         title: "장터 대신 농법 연구를 지원한다",
         risk: "국고가 줄어 유지비가 부족해질 수 있다.",
         actions: [research],
+      },
+      {
+        id: "academy",
+        title: "숲을 보전하는 농업 연구소를 세운다",
+        risk: "연구와 숲 복원에 국고를 함께 쓴다.",
+        unlocked: ({ traits }) => traits.includes("scholars"),
+        actions: [research, forest],
       },
     ],
   },

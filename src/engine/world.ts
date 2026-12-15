@@ -1,11 +1,12 @@
 import type { CivilizationAgeId, CoreStatId, ResourceId } from "./catalog";
 import type { EventId } from "./event-catalog";
 import { draw, isUint32 } from "./random";
+import type { Civilization } from "./civilization";
 
-export const SCHEMA_VERSION = 2;
-export const RULES_VERSION = 3;
+export const SCHEMA_VERSION = 3;
+export const RULES_VERSION = 4;
 
-export interface WorldState {
+export interface WorldState extends Civilization {
   readonly schemaVersion: typeof SCHEMA_VERSION;
   readonly rulesVersion: typeof RULES_VERSION;
   readonly seed: number;
@@ -49,6 +50,8 @@ export function createWorld(seed: number): WorldState {
     eventRngState: (seed ^ 0x9e3779b9) >>> 0,
     pendingEvent: null,
     lastEventTicks: {},
+    traits: [],
+    effects: {},
     tick: 0,
     revision: 0,
     name: SETTLEMENT.name,

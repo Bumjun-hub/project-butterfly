@@ -24,7 +24,7 @@ test("serves an honest foundation page with the fixed design vocabulary", async 
   await expect(page.locator("html")).toHaveAttribute("lang", "ko");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("하나의 선택,무수한 세계.");
   await expect(page.getByText("현재 개발 중 · 플레이 기능은 준비 중입니다.")).toBeVisible();
-  await expect(page.getByText("PHASE 04 · 사건과 선택")).toBeVisible();
+  await expect(page.getByText("PHASE 05 · 문명 특성과 상태 효과")).toBeVisible();
   await expect(
     page.getByRole("region", { name: "숫자보다 깊은, 선택의 무게." }).getByRole("article"),
   ).toHaveCount(6);

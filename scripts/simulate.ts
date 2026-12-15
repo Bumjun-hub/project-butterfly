@@ -2,6 +2,7 @@ import {
   type AnnualBalance,
   COMMAND_VERSION,
   createWorld,
+  describeCivilization,
   executeCommand,
   getPendingEvent,
   MAX_TICKS_PER_COMMAND,
@@ -46,7 +47,15 @@ function simulate(args: string[]) {
       run({ ...base(), type: "CHOOSE", eventId, choiceId });
     }
   }
-  return report ? { world, lastYear, pending: getPendingEvent(world), resolutions } : world;
+  return report
+    ? {
+        world,
+        lastYear,
+        civilization: describeCivilization(world),
+        pending: getPendingEvent(world),
+        resolutions,
+      }
+    : world;
 }
 
 try {

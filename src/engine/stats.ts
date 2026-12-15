@@ -1,4 +1,5 @@
 import type { AnnualBalance } from "./resources";
+import type { Modifiers } from "./civilization";
 import { AGES, ANNUAL } from "./rules";
 import type { WorldState } from "./world";
 
@@ -12,6 +13,7 @@ export function updateStats(
   resources: WorldState["resources"],
   balance: AnnualBalance,
   weather: WorldState["weather"],
+  bonuses: Modifiers,
 ): WorldState["stats"] {
   const s = world.stats;
   const { population, territory } = world.resources;
@@ -25,7 +27,9 @@ export function updateStats(
   const density = population / territory;
   const { research, economy, happiness, security, environment, stability } = ANNUAL;
   const researchLimit =
-    AGES[world.age].researchBase + Math.floor((s.economy * research.economyWeight) / 100);
+    AGES[world.age].researchBase +
+    Math.floor((s.economy * research.economyWeight) / 100) +
+    bonuses.researchLimit;
   const canResearch =
     hunger === 0 &&
     funding === 1 &&
@@ -50,6 +54,7 @@ export function updateStats(
     happiness: approach(
       s.happiness,
       happiness.base +
+        bonuses.happiness +
         happiness.reserves * foodReserve +
         s.environment * happiness.environment +
         s.economy * happiness.economy +
@@ -70,7 +75,8 @@ export function updateStats(
     ),
     environment: approach(
       s.environment,
-      environment.base -
+      environment.base +
+        bonuses.environment -
         density * environment.density -
         s.economy * environment.economy -
         s.technology * environment.technology +
@@ -80,6 +86,7 @@ export function updateStats(
     stability: approach(
       s.stability,
       stability.base +
+        bonuses.stability +
         s.happiness * stability.happiness +
         s.security * stability.security +
         stability.funding * funding -

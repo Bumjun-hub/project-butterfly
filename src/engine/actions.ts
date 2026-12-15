@@ -1,4 +1,5 @@
 import { CORE_STATS, type CoreStatId, RESOURCES, type ResourceId } from "./catalog";
+import { modifiers } from "./civilization";
 import { AGES, ANNUAL, LIMITS } from "./rules";
 import type { WorldState } from "./world";
 
@@ -30,6 +31,7 @@ type ActionResult =
 export function evaluateActions(world: WorldState, actions: readonly Action[]): ActionResult {
   const stats = { ...world.stats };
   const resources = { ...world.resources };
+  const bonuses = modifiers(world);
   if (!actions.length || !resources.population) return { ok: false, error: "PREREQUISITE" };
 
   for (const action of actions) {
@@ -44,7 +46,9 @@ export function evaluateActions(world: WorldState, actions: readonly Action[]): 
         break;
       case "TRADE":
         resources.food -= 30;
-        resources.treasury += 10 + Math.floor(stats.economy / 5);
+        resources.treasury += Math.floor(
+          ((10 + Math.floor(stats.economy / 5)) * bonuses.salePercent) / 100,
+        );
         break;
       case "BUILD":
         if (stats.technology < 15) return { ok: false, error: "PREREQUISITE" };
@@ -53,7 +57,7 @@ export function evaluateActions(world: WorldState, actions: readonly Action[]): 
         stats.environment -= 6;
         break;
       case "DISTRIBUTE":
-        resources.food -= Math.ceil(resources.population / 5);
+        resources.food -= Math.ceil((resources.population * bonuses.distributionPercent) / 100);
         stats.happiness += 10;
         stats.stability += 4;
         break;
@@ -64,13 +68,13 @@ export function evaluateActions(world: WorldState, actions: readonly Action[]): 
         break;
       case "PROTECT":
         resources.treasury -= 15;
-        stats.environment += 8 + Math.floor(stats.technology / 10);
+        stats.environment += 8 + Math.floor(stats.technology / 10) + bonuses.forestBonus;
         break;
       case "RESEARCH":
         if (stats.stability < ANNUAL.research.minimumStability || stats.technology >= 100) {
           return { ok: false, error: "PREREQUISITE" };
         }
-        resources.treasury -= 25;
+        resources.treasury -= bonuses.researchCost;
         stats.technology += 3;
         break;
       case "NEGOTIATE":
@@ -87,7 +91,7 @@ export function evaluateActions(world: WorldState, actions: readonly Action[]): 
         if (world.age === "settlement" || stats.technology < 30) {
           return { ok: false, error: "PREREQUISITE" };
         }
-        resources.treasury -= 90;
+        resources.treasury -= bonuses.expansionCost;
         resources.food -= 60;
         resources.territory += 1;
         stats.environment -= 12;

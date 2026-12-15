@@ -1,4 +1,5 @@
 import { AGES, ANNUAL } from "./rules";
+import type { Modifiers } from "./civilization";
 import type { WorldState } from "./world";
 
 export interface AnnualBalance {
@@ -20,6 +21,7 @@ export interface AnnualBalance {
 export function settleResources(
   world: WorldState,
   weather: WorldState["weather"],
+  bonuses: Modifiers,
 ): {
   resources: WorldState["resources"];
   balance: AnnualBalance;
@@ -31,6 +33,7 @@ export function settleResources(
   const farm = ANNUAL.food;
   const yieldPercent =
     farm.baseYield +
+    bonuses.harvestBonus +
     infrastructure.harvestBonus +
     Math.floor(
       (stats.environment * farm.environmentWeight + stats.technology * farm.technologyWeight) / 100,
@@ -69,7 +72,7 @@ export function settleResources(
   const taxRate =
     fund.baseTax +
     Math.floor((stats.economy * fund.economyWeight + stats.stability * fund.stabilityWeight) / 100);
-  const revenue = Math.floor((consumed * taxRate) / 100);
+  const revenue = Math.floor((consumed * taxRate * bonuses.revenuePercent) / 10_000);
   const expenseRate =
     fund.baseUpkeep +
     infrastructure.upkeep +

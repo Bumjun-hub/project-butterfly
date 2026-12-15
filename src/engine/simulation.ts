@@ -1,4 +1,5 @@
 import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "./catalog";
+import { modifiers, refreshEffects, validCivilization } from "./civilization";
 import { type Resolution, resolveChoice, scheduleEvent, validEvents } from "./events";
 import { isUint32 } from "./random";
 import { type AnnualBalance, settleResources } from "./resources";
@@ -71,6 +72,7 @@ function validState(world: WorldState): boolean {
       const value = world.resources?.[id];
       return Number.isSafeInteger(value) && value >= 0 && value <= LIMITS[id];
     }) &&
+    validCivilization(world) &&
     validEvents(world)
   );
 }
@@ -78,13 +80,16 @@ function validState(world: WorldState): boolean {
 // Only the per-tick transition consumes randomness. Command boundaries have no effect.
 function nextTick(world: WorldState) {
   const climate = sampleWeather(world.rngState);
-  const { resources, balance } = settleResources(world, climate.weather);
-  const stats = updateStats(world, resources, balance, climate.weather);
+  const bonuses = modifiers(world);
+  const { resources, balance } = settleResources(world, climate.weather, bonuses);
+  const stats = updateStats(world, resources, balance, climate.weather, bonuses);
   const next: WorldState = {
     ...world,
     ...climate,
     stats,
     resources,
+    traits: [...world.traits],
+    effects: refreshEffects({ effects: world.effects, tick: world.tick + 1, stats, resources }),
     tick: world.tick + 1,
     revision: world.revision + 1,
     age: nextAge(world.age, stats, resources),
@@ -147,6 +152,8 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
         stats: { ...world.stats },
         resources: { ...world.resources },
         lastEventTicks: { ...world.lastEventTicks },
+        traits: [...world.traits],
+        effects: { ...world.effects },
       };
       break;
     }

@@ -1,4 +1,5 @@
 import { type Action, type Changes, evaluateActions } from "./actions";
+import { afterChoice, type Civilization, type TraitId, type EffectId } from "./civilization";
 import { type EventDefinition, type EventId, EVENTS } from "./event-catalog";
 import { draw, isUint32 } from "./random";
 import type { WorldState } from "./world";
@@ -6,11 +7,37 @@ import type { WorldState } from "./world";
 const EVENT_CHANCE = 0.25;
 const ordered = [...EVENTS].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
+interface CivilizationChanges {
+  gained: TraitId[];
+  applied: Partial<Record<EffectId, number | null>>;
+  ended: EffectId[];
+}
+
+function difference(before: Civilization, after: Civilization): CivilizationChanges {
+  const applied: CivilizationChanges["applied"] = {};
+  for (const id of Object.keys(after.effects) as EffectId[]) {
+    const end = after.effects[id];
+    if (end !== undefined && end !== before.effects[id]) applied[id] = end;
+  }
+  return {
+    gained: after.traits.filter((id) => !before.traits.includes(id)),
+    applied,
+    ended: (Object.keys(before.effects) as EffectId[]).filter(
+      (id) => after.effects[id] === undefined,
+    ),
+  };
+}
+
 function available(world: WorldState, event: EventDefinition) {
   return event.choices.flatMap((choice) => {
+    if (choice.unlocked && !choice.unlocked(world)) return [];
     const result = evaluateActions(world, choice.actions);
     if (!result.ok || !Object.keys(result.changes).length) return [];
-    return [{ choice, result }];
+    const civilization = afterChoice(
+      { ...world, stats: result.stats, resources: result.resources },
+      choice.actions,
+    );
+    return civilization ? [{ choice, result, civilization }] : [];
   });
 }
 
@@ -89,10 +116,11 @@ export function getPendingEvent(world: WorldState) {
     title,
     description,
     significance,
-    choices: available(world, event).map(({ choice, result }) => ({
+    choices: available(world, event).map(({ choice, result, civilization }) => ({
       id: choice.id,
       title: choice.title,
       risk: choice.risk,
+      civilization: difference(world, civilization),
       effects: Object.entries(result.changes).map(([target, delta]) => ({
         target,
         direction: delta > 0 ? ("increase" as const) : ("decrease" as const),
@@ -108,6 +136,7 @@ export interface Resolution {
   choiceId: string;
   actions: Action["type"][];
   changes: Changes;
+  civilization: CivilizationChanges;
 }
 
 export function resolveChoice(world: WorldState, eventId: string, choiceId: string) {
@@ -115,18 +144,20 @@ export function resolveChoice(world: WorldState, eventId: string, choiceId: stri
   if (!event || eventId !== occurrence(world)) return { ok: false, error: "STALE_EVENT" } as const;
   const match = available(world, event).find(({ choice }) => choice.id === choiceId);
   if (!match) return { ok: false, error: "INVALID_CHOICE" } as const;
-  const { choice, result } = match;
+  const { choice, result, civilization } = match;
   const resolution: Resolution = {
     eventId,
     definitionId: event.id,
     choiceId,
     actions: choice.actions.map((action) => action.type),
     changes: result.changes,
+    civilization: difference(world, civilization),
   };
   return {
     ok: true,
     world: {
       ...world,
+      ...civilization,
       stats: result.stats,
       resources: result.resources,
       pendingEvent: null,

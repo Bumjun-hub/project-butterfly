@@ -112,13 +112,13 @@ export default function HomePage() {
             <p className="eyebrow">THE FIRST CHAPTER</p>
             <h2 id="development-title">아직 쓰이지 않은 역사를 위해.</h2>
             <p>
-              이제 터미널에서 풍작을 맞은 주민에게 곡식을 나누거나, 상인에게 팔아 농법을 연구할 수
-              있습니다.
+              농법을 연구하면 5년간 수확률이 오릅니다. 혁신기가 끝나도 학문을 사랑하는 전통은
+              남습니다.
               <br />
               아직 이 화면에서 플레이할 수는 없습니다.
             </p>
             <span className="development-status">
-              <span className="status-dot" /> PHASE 04 · 사건과 선택
+              <span className="status-dot" /> PHASE 05 · 문명 특성과 상태 효과
             </span>
           </section>
         </main>

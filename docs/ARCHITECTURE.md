@@ -1,6 +1,6 @@
 # 아키텍처
 
-## 현재 구현 (Phase 04)
+## 현재 구현 (Phase 05)
 
 Next.js 소개 화면은 정적인 설계 메타데이터만 읽는다. 세계의 생성과 진행은 React 없이 순수 TypeScript로 실행한다. Node 실행기는 입력을 해석하고 세계 상태를 JSON으로 출력한다. Zustand/3D/Worker/AI/백엔드는 아직 없다.
 
@@ -17,6 +17,7 @@ scripts/simulate.ts ──> engine/index.ts
                          ├── event-catalog.ts  사건 조건과 선택지 정의
                          ├── events.ts      발생·만료·미리보기와 선택 검증
                          ├── actions.ts     행동별 비용과 효과, 복합 행동 계산
+                         ├── civilization.ts  특성·상태 정의, 만료·상충, 수치 보정
                          └── simulation.ts  명령 검증과 고정 tick
 
 tests/unit ──> 엔진 재현성, 입력 검증, 메타데이터, 플랫폼 독립 경계
@@ -31,7 +32,9 @@ tests/e2e  ──> 실제 Next 서버 / Chromium
 
 `scheduleEvent`는 승급 판정 후 연말 사건을 최대 하나 선택한다. `getPendingEvent`는 실행 가능한 선택지의 예상 효과를 계산한다. `CHOOSE`는 발생 ID를 확인한 뒤 같은 실행기로 선택을 재검증한다. 성공 시에만 계산한 스탯과 자원을 적용한다.
 
-`executeCommand`는 세계와 별도로 진행 시 마지막 해의 `AnnualBalance`, 선택 시 `Resolution`을 반환한다. 세계에 결산과 선택 이력을 누적하지 않는다. 규칙은 버전 3, 세계 구조는 버전 2, 명령은 버전 1이다. [연간 결산](adr/0003-annual-settlement.md), [사건 처리](adr/0004-year-end-events.md), [수식](GAME_RULES.md)을 참고한다.
+연초의 `modifiers`를 자원과 스탯 계산에 함께 전달한다. 연말에는 `refreshEffects`가 기간 만료와 조건 변화를 처리한 뒤 사건을 평가한다. 미리보기와 선택 모두 복합 행동 성공 후 `afterChoice`에서 새 특성과 효과를 계산한다.
+
+`executeCommand`는 세계와 별도로 진행 시 마지막 해의 `AnnualBalance`, 선택 시 `Resolution`을 반환한다. 세계에 결산과 선택 이력을 누적하지 않는다. 규칙은 버전 4, 세계 구조는 버전 3, 명령은 버전 1이다. [연간 결산](adr/0003-annual-settlement.md), [사건 처리](adr/0004-year-end-events.md), [효과 처리](adr/0005-civilization-effects.md), [수식](GAME_RULES.md)을 참고한다.
 
 ## 엔진의 책임과 확장 계획
 
@@ -67,7 +70,7 @@ UI / 추후 Zustand
 
 ## 현재 WorldState와 결정성
 
-`WorldState`는 형식·규칙 버전, 시드, 날씨와 사건의 난수 상태, tick, revision, 이름, 시대, 6개 스탯, 4개 자원, 날씨, 대기 사건 ID와 사건별 마지막 발생 연도를 담는다. 함수나 시계, 전역 난수 상태가 없다. 생성과 명령 성공 시 스탯·자원·발생 연도 객체를 각각 분리한다.
+`WorldState`는 형식·규칙 버전, 시드, 날씨와 사건의 난수 상태, tick, revision, 이름, 시대, 6개 스탯, 4개 자원, 날씨, 대기 사건 ID와 사건별 마지막 발생 연도, 특성과 상태 효과를 담는다. 함수나 시계, 전역 난수 상태가 없다. 생성과 명령 성공 시 스탯·자원·발생 연도·특성·효과 객체를 각각 분리한다.
 
 `step`은 현재 revision에서 1틱을 진행한다. `executeCommand`는 버전과 상태, 명령의 예상 revision과 입력 범위를 검사한 뒤 동일한 전이를 요청한 횟수만큼 적용한다. 실패 결과에는 오류 코드만 담긴다. 이름 변경은 revision만 한 번 올리고 시간과 난수를 보존한다. 이 설계는 한 세계에 전달된 명령의 순서를 검사한다. 여러 세계의 식별과 Worker 응답 구분은 후속 작업이다.
 
