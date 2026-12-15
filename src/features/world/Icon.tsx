@@ -1,4 +1,6 @@
 const marks = {
+  rotateLeft: "M3 4v6h6M3 10a9 9 0 1 1 2 8",
+  rotateRight: "M21 4v6h-6M21 10a9 9 0 1 0-2 8",
   branch:
     "M6 15V8m0 7c0-5 12-1 12-8M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
   history: "M3 4v6h6M3 10a9 9 0 1 1 1.8 8M12 7v6l4 2",

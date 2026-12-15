@@ -1,8 +1,8 @@
 # 아키텍처
 
-## 현재 구현 (Phase 08)
+## 현재 구현 (Phase 09)
 
-브라우저와 터미널이 같은 TypeScript 엔진을 사용한다. 게임 화면의 Zustand 저장소가 명령을 전달하고 결과를 보관한다. 지도는 현재 세계를 읽어 Canvas 2D로 그린다. 3D/Worker/AI/백엔드는 아직 없다.
+브라우저와 터미널이 같은 TypeScript 엔진을 사용한다. 게임 화면의 Zustand 저장소가 명령을 전달하고 결과를 보관한다. 지도는 현재 세계를 읽어 Three.js로 그린다. Worker/AI/백엔드는 아직 없다.
 
 ```text
 app/about/page.tsx ──> components/PossibilityAtlas.tsx (정적 SVG)
@@ -10,7 +10,8 @@ app/page.tsx ──> features/world/Game.tsx + Panel.tsx
                   ├── Archive.tsx (연대기, localStorage, JSON 파일)
                   ├── Worlds.tsx (평행세계 목록, 두 세계 비교와 전환)
                   ├── session.ts (Zustand) ──> engine/index.ts
-                  └── rendering/island.ts (Canvas 2D)
+                  ├── rendering/landscape.ts → diorama.ts → terrain.ts, village.ts, geometry.ts
+                  └── rendering/island.ts (Canvas 2D 대체 지도)
 
 scripts/simulate.ts ──> engine/index.ts
                          ├── world.ts       정착지 생성과 초기값
@@ -98,6 +99,14 @@ UI / 화면별 Zustand
 `diff`는 두 세계의 최종 지표와 자원 차이, 공통·고유 특성을 계산한다. 각 세계 안에서 사건 ID로 결정·미개입을 연결한 다음 연도별로 비교한다. 같은 ID의 사건이라도 서로 다른 분기에서 다른 결정을 내릴 수 있다. 두 세계의 현재 연도가 다르면 화면에 그 차이를 알린다.
 
 저장 형식 2는 전체 분기 목록과 활성 ID를 담는다. 각 분기를 시드부터 재현하고 앞서 검증한 부모와 분기 사건까지의 공통 기록을 대조한다. 파일에 순환·누락·불일치가 있으면 어떤 분기도 교체하지 않는다. 단일 세계는 형식 1을 유지한다. [평행세계 설계](adr/0008-parallel-worlds.md)를 참고한다.
+
+## 지도 렌더링
+
+`Game.tsx`에서 캔버스가 마운트된 뒤 Three.js 모듈을 불러온다. 렌더러는 세계의 표시 정보, 확대율과 각도만 전달받는다. 게임 시계와 카메라의 애니메이션 프레임을 분리한다. 배속이 바뀌어도 시뮬레이션 틱과 난수 소비는 렌더링에 의존하지 않는다.
+
+`createIslandScene`은 직교 투영용 장면과 조명을 생성한다. 지형은 시드가 바뀔 때, 나무와 초지는 시드나 환경 구간이 바뀔 때, 마을은 시드나 건축 정보가 바뀔 때 교체한다. 날씨는 조명에만 반영한다. 평행세계 전환 때도 같은 갱신 경로를 사용한다.
+
+각 레이어는 꼭짓점 색을 가진 버퍼 하나와 공통 재질을 사용한다. 이전 버퍼는 교체 시 해제한다. 화면이 닫히면 프레임 요청과 크기 관찰을 중지하고 GPU 자원을 정리한다. WebGL 2를 초기화할 수 없거나 컨텍스트를 잃으면 같은 게임 세션에 2D 캔버스를 연결한다. [3D 지도 설계](adr/0009-island-rendering.md)를 참고한다.
 
 ## AI 신뢰 경계
 

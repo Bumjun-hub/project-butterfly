@@ -37,9 +37,10 @@ test("shows a responsive island, progresses one year, and exposes annual account
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
+  await expect(page.locator("canvas")).toHaveAttribute("data-view", "3d", { timeout: 15000 });
   await page.screenshot({ path: testInfo.outputPath("play.png"), fullPage: true });
   await page.getByRole("button", { name: "지도 확대" }).click();
-  await expect(page.locator("canvas")).toHaveAttribute("style", /1.25/);
+  await expect(page.locator("canvas")).toHaveAttribute("data-zoom", "1.25");
   await page.getByRole("button", { name: "지도 원래 크기" }).click();
   await page.getByRole("button", { name: "1년 진행" }).click();
   await expect(page.getByText("1년", { exact: true })).toBeVisible();

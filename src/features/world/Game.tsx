@@ -4,29 +4,89 @@ import { useStore } from "zustand";
 import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "@/engine/catalog";
 import { describeCivilization, getPendingEvent, type WorldState } from "@/engine";
 import { paintIsland } from "@/rendering/island";
+import { landscape } from "@/rendering/landscape";
+import type { mountIsland, View } from "@/rendering/diorama";
 import { Butterfly, Icon } from "./Icon";
 import { createSession, type GameSession, SPEEDS } from "./session";
 import { Panel } from "./Panel";
 import "./game.css";
 
+const homeAngle = -12;
 function Island({ world }: { world: WorldState }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [zoom, setZoom] = useState(1);
+  const [angle, setAngle] = useState(homeAngle);
+  const [dragging, setDragging] = useState(false);
+  const drag = useRef<{ x: number; start: number; id: number } | null>(null);
+  const [flat, setFlat] = useState(false);
+  const renderer = useRef<ReturnType<typeof mountIsland>>(null);
+  const view = useRef<View>({ plan: landscape(world), zoom, angle, dragging });
   useEffect(() => {
+    view.current = { plan: landscape(world), zoom, angle, dragging };
+    renderer.current?.update(view.current);
+  }, [world, zoom, angle, dragging]);
+  useEffect(() => {
+    const node = canvas.current;
+    if (!node || flat) return;
+    let active = true;
+    function fallback() {
+      if (active) setFlat(true);
+    }
+    node.addEventListener("webglcontextlost", fallback);
+    import("@/rendering/diorama")
+      .then(({ mountIsland }) => {
+        if (!active) return;
+        renderer.current = mountIsland(node, view.current);
+        if (!renderer.current) fallback();
+      })
+      .catch(fallback);
+    return () => {
+      active = false;
+      node.removeEventListener("webglcontextlost", fallback);
+      renderer.current?.dispose();
+      renderer.current = null;
+    };
+  }, [flat]);
+  useEffect(() => {
+    if (!flat) return;
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     paintIsland(ctx, world);
-  }, [world]);
+  }, [world, flat]);
+  function reset() {
+    setZoom(1);
+    setAngle(homeAngle + 360 * Math.round((angle - homeAngle) / 360));
+  }
   return (
     <div className="chart">
       <canvas
+        key={flat ? "flat" : "model"}
+        className={flat ? "flat-map" : "model-map"}
+        data-view={flat ? "2d" : undefined}
+        data-zoom={zoom}
+        data-angle={flat ? 0 : angle}
         width="2000"
         height="1400"
         ref={canvas}
-        style={{ transform: `scale(${zoom})` }}
+        style={flat ? { transform: `scale(${zoom})` } : undefined}
+        onPointerDown={(e) => {
+          if (flat || !e.isPrimary || e.button !== 0) return;
+          drag.current = { id: e.pointerId, x: e.clientX, start: angle };
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setDragging(true);
+        }}
+        onPointerMove={(e) => {
+          const active = drag.current;
+          if (!flat && active?.id === e.pointerId)
+            setAngle(active.start + Math.round((active.x - e.clientX) * 0.4));
+        }}
+        onLostPointerCapture={() => {
+          drag.current = null;
+          setDragging(false);
+        }}
         role="img"
-        aria-label={`${world.name} 섬 지도 · 인구 ${world.resources.population}명`}
+        aria-label={`${world.name} 섬 지도 · 인구 ${world.resources.population}명 · ${flat ? "2D" : "3D"}`}
       />
       <div className="compass" aria-hidden="true">
         <span>N</span>
@@ -36,6 +96,7 @@ function Island({ world }: { world: WorldState }) {
           fill="none"
           stroke="currentColor"
           strokeWidth=".9"
+          style={{ transform: `rotate(${flat ? 0 : angle}deg)` }}
         >
           <circle cx="50" cy="50" r="37" strokeDasharray="1 3.8" />
           <circle cx="50" cy="50" r="32" />
@@ -49,6 +110,26 @@ function Island({ world }: { world: WorldState }) {
         </svg>
       </div>
       <div className="zoom">
+        {!flat && (
+          <button
+            type="button"
+            aria-label="지도 왼쪽 회전"
+            title="왼쪽 회전 · 지도에서 드래그"
+            onClick={() => setAngle(angle - 45)}
+          >
+            <Icon name="rotateLeft" />
+          </button>
+        )}
+        {!flat && (
+          <button
+            type="button"
+            aria-label="지도 오른쪽 회전"
+            title="오른쪽 회전 · 지도에서 드래그"
+            onClick={() => setAngle(angle + 45)}
+          >
+            <Icon name="rotateRight" />
+          </button>
+        )}
         <button
           type="button"
           disabled={zoom >= 1.75}
@@ -57,7 +138,12 @@ function Island({ world }: { world: WorldState }) {
         >
           <Icon name="plus" />
         </button>
-        <button type="button" aria-label="지도 원래 크기" onClick={() => setZoom(1)}>
+        <button
+          type="button"
+          aria-label="지도 원래 크기"
+          title="방향과 크기 초기화"
+          onClick={reset}
+        >
           <Icon name="fit" size={16} />
         </button>
         <button

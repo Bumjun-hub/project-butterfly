@@ -116,10 +116,11 @@ export default function AboutPage() {
               농법을 연구하면 5년간 수확률이 오릅니다. 혁신기가 끝나도 학문을 사랑하는 전통은
               남습니다.
               <br />
-              연대기에서 지난 선택을 돌아보고, 브라우저나 파일에 세계를 저장할 수 있습니다.
+              인구와 기술, 자연환경에 따라 달라지는 3D 섬을 둘러보세요. 브라우저나 파일에 세계를
+              저장할 수 있습니다.
             </p>
             <span className="development-status">
-              <span className="status-dot" /> PHASE 08 · 평행세계
+              <span className="status-dot" /> PHASE 09 · 3D 섬 지도
             </span>
           </section>
         </main>

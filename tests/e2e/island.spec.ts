@@ -1,0 +1,144 @@
+import { expect, test, type Page } from "@playwright/test";
+import { encodeSave } from "../../src/engine";
+import { createSession } from "../../src/features/world/session";
+
+const click = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
+async function load(page: Page, text: string) {
+  await click(page, "저장 및 불러오기");
+  await page
+    .getByLabel("파일 불러오기")
+    .setInputFiles({ name: "map.json", mimeType: "application/json", buffer: Buffer.from(text) });
+  await click(page, "이 세계 불러오기");
+  await page.keyboard.press("Escape");
+}
+
+test("renders a live city, rotates the orthographic view, zooms and resets", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-view", "3d", { timeout: 15000 });
+  const initial = await canvas.screenshot();
+  await click(page, "지도 오른쪽 회전");
+  await expect(canvas).toHaveAttribute("data-angle", "33");
+  const turned = await canvas.screenshot();
+  expect(initial.equals(turned)).toBe(false);
+  const rect = await canvas.boundingBox();
+  if (!rect) throw Error("Missing map");
+  const x = rect.x + rect.width * 0.5,
+    y = rect.y + rect.height * 0.5;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 100, y, { steps: 4 });
+  await page.mouse.up();
+  await expect(canvas).toHaveAttribute("data-angle", "-7");
+  await click(page, "지도 확대");
+  await expect(canvas).toHaveAttribute("data-zoom", "1.25");
+  await click(page, "지도 원래 크기");
+  await expect(canvas).toHaveAttribute("data-angle", "-12");
+  await expect(canvas).toHaveAttribute("data-zoom", "1");
+  const { getState } = createSession();
+  const game = getState();
+  game.configure("해오름", "42");
+  game.setStop(false);
+  game.toggle();
+  for (let i = 0; i < 100; i++) game.tick(getState().world);
+  expect(getState().world.age).toBe("urban");
+  await load(page, encodeSave(getState()));
+  await expect(page.locator(".world-title")).toContainText("도시 시대");
+  await expect(canvas).toHaveAttribute("data-view", "3d");
+  const city = await canvas.screenshot();
+  expect(city.equals(initial)).toBe(false);
+  await page.screenshot({ path: info.outputPath("city.png"), fullPage: true });
+  await canvas.evaluate((node: HTMLCanvasElement) => {
+    const ext = node.getContext("webgl2")?.getExtension("WEBGL_lose_context");
+    if (!ext) throw Error("Context loss simulation unavailable");
+    ext.loseContext();
+  });
+  await expect(canvas).toHaveAttribute("data-view", "2d");
+  await expect(page.locator(".world-title")).toContainText("도시 시대");
+  await expect(canvas).toHaveAccessibleName(/해오름 섬 지도 · 인구 450명 · 2D/);
+});
+
+test("redraws the same seed on checkout and draws no idle frames", async ({ page }) => {
+  await page.addInitScript(() => {
+    const prototype = WebGL2RenderingContext.prototype;
+    const original = prototype.drawArrays;
+    prototype.drawArrays = function (...args) {
+      const el = this.canvas;
+      if (el instanceof HTMLCanvasElement)
+        el.dataset.draws = String(Number(el.dataset.draws ?? 0) + 1);
+      return original.apply(this, args);
+    };
+  });
+  const { getState } = createSession(),
+    game = getState();
+  game.configure("별", "0");
+  game.advance("next");
+  game.choose(getState().world, "0-2-harvest", "study");
+  game.fork("0-2-harvest");
+  game.choose(getState().world, "0-2-harvest", "share");
+  await page.goto("/");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-view", "3d", { timeout: 15000 });
+  const draws = async () => Number(await canvas.getAttribute("data-draws"));
+  const before = await draws();
+  expect(before).toBeGreaterThan(0);
+  await load(page, encodeSave(getState()));
+  await expect.poll(draws).toBeGreaterThan(before);
+  // Compare only the island, excluding overlaid controls and dialog focus outlines.
+  const picture = async () => {
+    const box = await canvas.boundingBox();
+    if (!box) throw Error("Missing island");
+    return page.screenshot({
+      clip: {
+        x: box.x + box.width * 0.18,
+        y: box.y + box.height * 0.2,
+        width: box.width * 0.64,
+        height: box.height * 0.6,
+      },
+    });
+  };
+  const branch = await picture();
+  const idle = await draws();
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        let frames = 8;
+        function next() {
+          if (--frames > 0) requestAnimationFrame(next);
+          else resolve();
+        }
+        requestAnimationFrame(next);
+      }),
+  );
+  expect(await draws()).toBe(idle);
+  await click(page, "평행세계");
+  await click(page, "원본 전환");
+  await expect.poll(draws).toBeGreaterThan(idle);
+  const original = await picture();
+  expect(original.equals(branch)).toBe(false);
+  await click(page, "평행세계");
+  await click(page, "분기 1 전환");
+  await expect.poll(async () => branch.equals(await picture())).toBe(true);
+});
+
+test("retains a playable 2D map if WebGL is unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      value: function (type: string, ...args: unknown[]) {
+        return type === "webgl2" ? null : Reflect.apply(get, this, [type, ...args]);
+      },
+    });
+  });
+  await page.goto("/");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-view", "2d", { timeout: 15000 });
+  await expect(page.getByRole("button", { name: "지도 오른쪽 회전" })).toHaveCount(0);
+  await click(page, "지도 확대");
+  await expect(canvas).toHaveAttribute("style", /1.25/);
+  await click(page, "1년 진행");
+  await expect(canvas).toHaveAccessibleName(/102명 · 2D/);
+});
