@@ -1,0 +1,148 @@
+import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "./catalog";
+import { isUint32 } from "./random";
+import { type AnnualBalance, settleResources } from "./resources";
+import { LIMITS, nextAge } from "./rules";
+import { updateStats } from "./stats";
+import { RULES_VERSION, SCHEMA_VERSION, sampleWeather, type WorldState } from "./world";
+
+export const COMMAND_VERSION = 1;
+export const MAX_TICKS_PER_COMMAND = 10_000;
+const MAX_NAME_LENGTH = 40;
+
+export type WorldCommand = {
+  readonly version: typeof COMMAND_VERSION;
+  readonly expectedRevision: number;
+} & (
+  | { readonly type: "ADVANCE"; readonly ticks: number }
+  | { readonly type: "RENAME_WORLD"; readonly name: string }
+);
+
+export type CommandError =
+  | "INCOMPATIBLE_WORLD"
+  | "INVALID_WORLD"
+  | "UNSUPPORTED_VERSION"
+  | "INVALID_COMMAND"
+  | "STALE_REVISION"
+  | "INVALID_TICKS"
+  | "INVALID_NAME"
+  | "COUNTER_OVERFLOW";
+
+export type CommandResult =
+  | { readonly ok: true; readonly world: WorldState; readonly lastYear: AnnualBalance | null }
+  | { readonly ok: false; readonly error: CommandError };
+
+function validName(name: string): boolean {
+  return (
+    typeof name === "string" &&
+    name.length > 0 &&
+    name === name.trim() &&
+    !/\p{Cc}/u.test(name) &&
+    name.length <= MAX_NAME_LENGTH * 2 &&
+    Array.from(name).length <= MAX_NAME_LENGTH
+  );
+}
+
+function validState(world: WorldState): boolean {
+  return (
+    isUint32(world.seed) &&
+    isUint32(world.rngState) &&
+    Number.isSafeInteger(world.tick) &&
+    world.tick >= 0 &&
+    Number.isSafeInteger(world.revision) &&
+    world.revision >= world.tick &&
+    validName(world.name) &&
+    CIVILIZATION_AGES.some(({ id }) => id === world.age) &&
+    (world.weather === "clear" || world.weather === "rain") &&
+    CORE_STATS.every(({ id }) => {
+      const value = world.stats?.[id];
+      return Number.isFinite(value) && value >= 0 && value <= 100;
+    }) &&
+    world.resources?.territory > 0 &&
+    RESOURCES.every(({ id }) => {
+      const value = world.resources?.[id];
+      return Number.isSafeInteger(value) && value >= 0 && value <= LIMITS[id];
+    })
+  );
+}
+
+// Only the per-tick transition consumes randomness. Command boundaries have no effect.
+function nextTick(world: WorldState) {
+  const climate = sampleWeather(world.rngState);
+  const { resources, balance } = settleResources(world, climate.weather);
+  const stats = updateStats(world, resources, balance, climate.weather);
+  const next: WorldState = {
+    ...world,
+    ...climate,
+    stats,
+    resources,
+    tick: world.tick + 1,
+    revision: world.revision + 1,
+    age: nextAge(world.age, stats, resources),
+  };
+  return { next, balance };
+}
+
+export function executeCommand(world: WorldState, command: WorldCommand): CommandResult {
+  if (world.schemaVersion !== SCHEMA_VERSION || world.rulesVersion !== RULES_VERSION) {
+    return { ok: false, error: "INCOMPATIBLE_WORLD" };
+  }
+  if (!validState(world)) return { ok: false, error: "INVALID_WORLD" };
+  if (!command || typeof command !== "object") return { ok: false, error: "INVALID_COMMAND" };
+  if (command.version !== COMMAND_VERSION) return { ok: false, error: "UNSUPPORTED_VERSION" };
+  if (!Number.isSafeInteger(command.expectedRevision) || command.expectedRevision < 0) {
+    return { ok: false, error: "INVALID_COMMAND" };
+  }
+  if (command.expectedRevision !== world.revision) return { ok: false, error: "STALE_REVISION" };
+
+  let next = world;
+  let lastYear: AnnualBalance | null = null;
+  switch (command.type) {
+    case "ADVANCE": {
+      const { ticks } = command;
+      if (!Number.isSafeInteger(ticks) || ticks < 1 || ticks > MAX_TICKS_PER_COMMAND) {
+        return { ok: false, error: "INVALID_TICKS" };
+      }
+      // revision >= tick, so this protects both counters before the first draw.
+      if (!Number.isSafeInteger(world.revision + ticks)) {
+        return { ok: false, error: "COUNTER_OVERFLOW" };
+      }
+      for (let i = 0; i < ticks; i++) {
+        const year = nextTick(next);
+        next = year.next;
+        lastYear = year.balance;
+      }
+      break;
+    }
+    case "RENAME_WORLD": {
+      const name = typeof command.name === "string" ? command.name.trim() : "";
+      if (!validName(name) || name === world.name) return { ok: false, error: "INVALID_NAME" };
+      if (!Number.isSafeInteger(world.revision + 1)) {
+        return { ok: false, error: "COUNTER_OVERFLOW" };
+      }
+      next = {
+        ...world,
+        name,
+        revision: world.revision + 1,
+        stats: { ...world.stats },
+        resources: { ...world.resources },
+      };
+      break;
+    }
+    default:
+      return { ok: false, error: "INVALID_COMMAND" };
+  }
+
+  return { ok: true, world: next, lastYear };
+}
+
+/** Advance exactly one tick without an external command. */
+export function step(world: WorldState): WorldState {
+  const result = executeCommand(world, {
+    version: COMMAND_VERSION,
+    expectedRevision: world.revision,
+    type: "ADVANCE",
+    ticks: 1,
+  });
+  if (!result.ok) throw new RangeError(result.error);
+  return result.world;
+}

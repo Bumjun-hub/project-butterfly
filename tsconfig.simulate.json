@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.engine.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "module": "Node16",
+    "moduleResolution": "Node16",
+    "rootDir": ".",
+    "outDir": "build",
+    "noEmit": false,
+    "noEmitOnError": true
+  },
+  "include": ["scripts/simulate.ts"]
+}

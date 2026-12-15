@@ -90,7 +90,7 @@ export default function HomePage() {
                 문명은 스스로 성장하고, 당신은 그 흐름에 개입합니다. 과거의 갈림길로 돌아가 새로운
                 선택을 내리고, 평행세계에 남은 서로 다른 흔적을 비교하는 경험을 목표로 합니다.
               </p>
-              <ol className="age-list" aria-label="계획된 문명 발전 단계">
+              <ol className="age-list" aria-label="문명 발전 단계">
                 {CIVILIZATION_AGES.map((age) => (
                   <li key={age.id}>
                     <span>{age.label}</span>
@@ -99,7 +99,7 @@ export default function HomePage() {
                 ))}
               </ol>
               <p className="planned-note">
-                문명 발전 · 역사 기록 · 평행세계는 추후 구현 예정입니다.
+                문명은 스스로 성장합니다. 역사 기록과 평행세계는 준비 중입니다.
               </p>
             </div>
           </section>
@@ -112,12 +112,12 @@ export default function HomePage() {
             <p className="eyebrow">THE FIRST CHAPTER</p>
             <h2 id="development-title">아직 쓰이지 않은 역사를 위해.</h2>
             <p>
-              지금은 프로젝트의 기초를 만드는 단계입니다.
+              이제 해마다 수확량과 인구가 달라지고, 조건을 갖춘 정착지는 도시로 성장합니다.
               <br />
-              세계 생성과 시뮬레이션은 아직 제공되지 않습니다.
+              아직 이 화면에서 플레이할 수는 없습니다.
             </p>
             <span className="development-status">
-              <span className="status-dot" /> PHASE 01 · 개발 기반 구축
+              <span className="status-dot" /> PHASE 03 · 문명의 성장과 자원
             </span>
           </section>
         </main>

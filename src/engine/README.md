@@ -1,7 +1,33 @@
 # 플랫폼 독립 엔진 경계
 
-현재는 `catalog.ts`의 설계 어휘와 타입만 존재합니다. WorldState, RNG, tick, 계산기, 사건/행동 실행기는 아직 없습니다.
+같은 초기 상태에서 같은 명령을 적용하면 새 세계의 모든 필드가 일치합니다. 다음은 TypeScript에서 단일 틱, 이름 변경, 여러 틱 진행을 조합하는 예입니다.
 
-Phase 02부터 순수 TypeScript 함수와 직렬화 가능한 데이터로 엔진을 구축합니다. DOM/React/Next/Zustand/Three/Node.js를 참조하지 않습니다. `tsconfig.engine.json`은 `types: []`, ES 라이브러리만 사용하며 `npm run typecheck`에 포함됩니다. Biome과 구조 검사도 의존 경계를 확인합니다.
+```ts
+import { COMMAND_VERSION, createWorld, executeCommand, step } from "@/engine";
 
-Simulation이 Stat, Resource, Event, Action, Trait, Condition을 조율하고 History/Branch가 Snapshot과 인과관계를 다루도록 발전시킵니다. 실제 책임이 생기기 전에 빈 모듈을 모두 만들지 않습니다. 세부 계획은 `docs/ARCHITECTURE.md`를 참고합니다.
+const initial = createWorld(12345);
+const first = step(initial);
+const renamed = executeCommand(first, {
+  version: COMMAND_VERSION,
+  type: "RENAME_WORLD",
+  expectedRevision: first.revision,
+  name: "나래",
+});
+if (!renamed.ok) throw new Error(renamed.error);
+
+const result = executeCommand(renamed.world, {
+  version: COMMAND_VERSION,
+  type: "ADVANCE",
+  expectedRevision: renamed.world.revision,
+  ticks: 99,
+});
+if (!result.ok) throw new Error(result.error);
+// result.world.tick === 100, result.world.revision === 101
+// result.lastYear?.harvest === 274
+```
+
+`createWorld`는 범위 밖의 시드를, `step`은 진행할 수 없는 상태를 `RangeError`로 알립니다. 외부 명령에는 `executeCommand`를 사용하세요. 실패하면 `{ ok: false, error }`를 반환하며 입력과 난수 상태가 그대로 유지됩니다. 같은 세계에서 지난 revision으로 보낸 명령은 거부됩니다. 세계 간 라우팅과 저장 파일 검증은 아직 제공하지 않습니다.
+
+규칙 버전 2의 1틱은 1년입니다. `ADVANCE` 결과의 `lastYear`는 마지막 한 해의 결산입니다. 연초 시대와 수용력, 수확·부패·소비·부족·초과분, 출생·사망, 세입·지출·미지급·금고 초과분을 담습니다. `RENAME_WORLD`는 시간을 진행하지 않아 `lastYear`가 `null`입니다. `step`은 세계만 반환합니다. 해마다 결산이 필요하면 `ADVANCE`를 1틱씩 호출하세요.
+
+엔진에는 DOM, React, Node.js 의존성이 없습니다. ES 전용 타입 검사는 `npm run typecheck`에 포함됩니다. 터미널 입출력은 [실행 스크립트](../../scripts/simulate.ts)에서 담당합니다. 자세한 내용은 [아키텍처](../../docs/ARCHITECTURE.md)와 [규칙](../../docs/GAME_RULES.md)을 참고하세요.

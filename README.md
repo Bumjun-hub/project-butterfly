@@ -5,7 +5,7 @@
 
 선택이 문명의 인과관계에 영향을 주고, 과거의 갈림길에서 평행세계를 만드는 PC 웹 문명 시뮬레이션을 개발합니다.
 
-**Phase 00 / Phase 01을 완료**했습니다. Phase 02는 시작하지 않았습니다. 실행 화면은 프로젝트 소개이며, 세계 생성·시간 진행·게임 플레이·저장·분기·AI·3D는 아직 구현하지 않았습니다.
+**Phase 03까지 구현했습니다.** 터미널에서 시드로 정착지를 만들면 해마다 수확량·인구·재정과 6개 스탯이 바뀝니다. 조건이 맞으면 농경 시대와 도시 시대로 발전합니다. 브라우저는 아직 소개 화면입니다.
 
 ## 시작하기
 
@@ -19,6 +19,33 @@ npm run dev
 ```
 
 [http://localhost:3000](http://localhost:3000)에서 확인합니다. Windows/macOS/Linux 공통 npm 명령입니다. 서버 종료는 `Ctrl+C`입니다.
+
+## 화면 없이 세계 실행하기
+
+`npm ci` 이후 웹 서버 없이 실행할 수 있습니다. 첫 번째 숫자는 시드이고, 나머지 숫자는 순서대로 진행할 틱 수입니다.
+
+```powershell
+npm run simulate -- 12345 100
+npm run simulate -- 12345 1 73 2 24
+```
+
+1틱은 1년입니다. 두 명령은 같은 100년을 서로 다른 묶음으로 진행하며 전체 결과가 일치합니다. 아래 명령은 최종 세계와 마지막 1년의 결산을 함께 출력합니다.
+
+```powershell
+npm.cmd run simulate -- --report 12345 100
+npm.cmd run simulate -- --report 42 100
+```
+
+Windows PowerShell에서는 `--report`가 생략되는 경우가 있어 `npm.cmd`를 사용합니다. macOS와 Linux에서는 `npm`으로 실행하세요.
+
+| 규칙 버전 2, 100년째 | 시대 | 인구 | 식량 | 국가 재정 | 환경 |
+| -------------------- | ---- | ---: | ---: | --------: | ---: |
+| 시드 12345           | 농경 |  280 |  235 |       331 |   46 |
+| 시드 42              | 도시 |  450 |  338 |       257 |   28 |
+
+시드 12345의 100년째에는 식량 274를 수확하고 280을 소비했으며 기존 비축분에서 16이 상했습니다. 연초 257에서 연말 235로 줄어든 이유를 `lastYear`에서 확인할 수 있습니다. 계산 순서와 승급 기준은 [게임 규칙](docs/GAME_RULES.md)에 정리했습니다.
+
+시드는 0~4,294,967,295 사이의 정수, 각 묶음은 1~10,000틱입니다. 결과는 터미널에 JSON으로 출력됩니다. 세계 이름 변경과 실패 처리는 [엔진 사용법](src/engine/README.md)을 참고하세요.
 
 프로덕션 실행:
 
@@ -50,12 +77,13 @@ npm run check
 
 E2E는 `127.0.0.1:3100`을 사용하고 서버를 직접 시작/종료합니다. 이 포트가 비어 있어야 합니다. 기본 개발 포트 3000과 분리했습니다. 실패 보고서는 `playwright-report/`, trace/스크린샷은 `test-results/`에 생성됩니다.
 
-2026-12-15 Windows / Node 22.12.0에서 최종 `npm ci`, `npm run check`, 개발 서버 E2E를 실행했습니다. lint·전체/엔진 타입 검사·production build 통과, Vitest 4개, production E2E 6개, dev E2E 6개 통과를 확인했습니다. 원격 GitHub Actions 실행은 아직 확인하지 않았습니다. 상세한 명령과 제한은 [검증 기록](docs/VERIFICATION.md)을 참고하세요.
+단계별 실행 결과와 검증 범위는 [검증 기록](docs/VERIFICATION.md)을 참고하세요.
 
 ## 현재 구현
 
 - Next.js App Router, React, TypeScript strict 및 최소 CSS 기반 소개 화면.
-- 고정된 6개 핵심 스탯, 4개 자원, 3개 시대의 설계 어휘와 타입. 수치 계산 로직은 없습니다.
+- 정착 시대 초기 상태, 6개 핵심 스탯과 4개 자원, 시드 기반 난수, 고정 틱, 시간 진행·이름 변경 명령과 중복 실행 방지.
+- 연간 생산과 소비, 수용력과 비축량에 따른 인구 증감, 세입과 유지비, 스탯 상호작용, 조건부 시대 전환. 영토는 수용력·보관 한도·비용을 결정하며 확장은 이후 행동 시스템에서 다룹니다.
 - 엔진/UI/렌더링/Worker를 분리할 디렉터리와 의존 경계 검사.
 - Vitest, Playwright, Biome, 재현 가능한 npm lockfile, GitHub Actions QA 설정.
 - 제품 설계, 규칙의 책임, Snapshot 분기, 원본 보존 이전 전략 문서.
@@ -68,22 +96,25 @@ Zustand, Recharts, Motion, Three.js/R3F/Drei는 필요한 Phase에 설치합니�
 src/
   app/                 Next.js 라우팅, 메타데이터, 전역 스타일
   components/          정적인 화면 컴포넌트
-  engine/              플랫폼 독립 설계 어휘 (실제 엔진은 Phase 02)
+  engine/              세계 상태, 난수, 고정 틱, 명령 처리, 연간 결산과 성장 규칙
   features/world/      추후 UI/명령 어댑터 경계 안내
   rendering/           추후 WorldState 시각화 경계 안내
   workers/             추후 tick 실행 어댑터 경계 안내
+scripts/simulate.ts    터미널에서 엔진을 실행하는 Node 어댑터
 tests/
-  unit/                설계 제약과 엔진 의존 경계
+  unit/                재현성, 상태 격리, 입력 검증, 설계 제약과 엔진 의존 경계
   e2e/                 실제 서버/Chromium smoke 검사
 docs/                  설계, 분석, 이전, 검증, ADR
 ```
 
 ## 문서
 
+- [페이즈별 작업일지](docs/WORK_LOG.md)
 - [프로젝트 분석](docs/PROJECT_AUDIT.md), [이전 전략](docs/MIGRATION.md)
 - [게임 설계](docs/GAME_DESIGN.md), [아키텍처](docs/ARCHITECTURE.md), [게임 규칙](docs/GAME_RULES.md)
 - [로드맵과 완료 기준](docs/ROADMAP.md), [테스트 계획](docs/TEST_PLAN.md), [실행 검증 기록](docs/VERIFICATION.md)
-- [개발 지침](AGENTS.md), [기술적 결정](docs/adr/0001-phase-01-foundation.md)
+- [개발 지침](AGENTS.md), [기반 기술 선택](docs/adr/0001-phase-01-foundation.md), [결정론적 엔진 설계](docs/adr/0002-deterministic-ticks.md)
+- [연간 결산과 시대 전환](docs/adr/0003-annual-settlement.md)
 
 작업 시작 시 저장소에는 `.git`만 있었고, `main`은 커밋이 없는 브랜치였습니다. 분석하거나 이전할 기존 프로토타입은 로컬에서 확인되지 않았습니다. 원격의 실제 상태는 조회하지 않았습니다.
 

@@ -1,34 +1,48 @@
 # 아키텍처
 
-## 현재 구현 (Phase 01)
+## 현재 구현 (Phase 03)
 
-Next.js App Router + React + strict TypeScript. 서버 컴포넌트 소개 화면은 정적인 설계 메타데이터를 읽는다. 엔진에는 `catalog.ts`만 존재하며 계산, 상태, RNG는 없다. Zustand/3D/Worker/AI/백엔드는 아직 없다.
+Next.js 소개 화면은 정적인 설계 메타데이터만 읽는다. 세계의 생성과 진행은 React 없이 순수 TypeScript로 실행한다. Node 실행기는 입력을 해석하고 세계 상태를 JSON으로 출력한다. Zustand/3D/Worker/AI/백엔드는 아직 없다.
 
 ```text
 app/page.tsx ──> components/PossibilityAtlas.tsx (정적 SVG)
       └───────> engine/catalog.ts (고정 어휘/타입)
 
-tests/unit ──> 메타데이터/플랫폼 독립 경계
+scripts/simulate.ts ──> engine/index.ts
+                         ├── world.ts       정착지 생성과 초기값
+                         ├── random.ts      난수 상태 전이
+                         ├── rules.ts       수치 설정, 시대별 한도와 승급 조건
+                         ├── resources.ts   식량·인구·재정과 연간 결산
+                         ├── stats.ts       연초 스탯과 수지에 따른 6개 스탯 갱신
+                         └── simulation.ts  명령 검증과 고정 tick
+
+tests/unit ──> 엔진 재현성, 입력 검증, 메타데이터, 플랫폼 독립 경계
 tests/e2e  ──> 실제 Next 서버 / Chromium
 ```
 
 `src/engine`은 ES 라이브러리만 제공하는 별도 tsconfig로 검사한다. UI/플랫폼 import는 Biome과 구조 검사로 차단한다. 전체 앱의 DOM 타입이 엔진 의존 문제를 가리지 않도록 분리한다.
 
-## 목표 책임 (후속 Phase, 미구현)
+## 연간 처리 순서
 
-| 책임              | 역할                                               |
-| ----------------- | -------------------------------------------------- |
-| Simulation Engine | 고정 tick 순서, 명령 수락, 하위 계산 조율          |
-| Stat Engine       | 스탯 변화와 0~100 정규화                           |
-| Resource Engine   | 생산/소비/성장/수입/지출과 수량 불변식             |
-| Event Engine      | 상태 조건, 우선순위/가중치, cooldown, 유효 선택지  |
-| Action Engine     | 타입별 검증/비용/결과, 복합 행동 원자성            |
-| Trait Engine      | 장기 특성, 획득/제거, 상호작용                     |
-| Condition Engine  | 상태 효과의 지속/해제/중복/상충                    |
-| History Engine    | 선택/변화 기록, 인과관계 ID, Snapshot 참조         |
-| Branch Engine     | 깊은 복사 Snapshot, fork/checkout/diff, 부모 관계  |
-| AI Engine         | 구조화된 제안의 스키마 검증과 기본 콘텐츠 fallback |
-| Rendering Engine  | WorldState 읽기 전용 시각화                        |
+매년 `nextTick`이 날씨를 한 번 뽑아 자원과 스탯 양쪽에 전달한다. `settleResources`는 연초 인구·영토·스탯으로 수확과 소비, 인구 증감, 세입과 지출을 정산한다. `updateStats`는 같은 연초 스탯과 결산을 읽고 6개 스탯을 동시에 갱신한다. `nextAge`는 연말 상태로 승급을 판정한다. 다음 해에 새 시대의 기반 시설이 적용된다.
+
+`executeCommand`의 성공 결과는 세계와 마지막 해의 `AnnualBalance`를 분리한다. 결산은 다음 해의 계산에 필요하지 않아 세계에 누적하지 않는다. 규칙은 버전 2, 세계 구조와 명령 형식은 버전 1이다. [결정 근거](adr/0003-annual-settlement.md)와 [수식](GAME_RULES.md)을 참고한다.
+
+## 엔진의 책임과 확장 계획
+
+| 책임              | 역할                                                             |
+| ----------------- | ---------------------------------------------------------------- |
+| Simulation Engine | 고정 tick과 명령 처리를 구현했다. 하위 계산은 단계별로 추가한다. |
+| Stat Engine       | 스탯 변화와 0~100 정규화                                         |
+| Resource Engine   | 생산/소비/성장/수입/지출과 수량 불변식                           |
+| Event Engine      | 상태 조건, 우선순위/가중치, cooldown, 유효 선택지                |
+| Action Engine     | 타입별 검증/비용/결과, 복합 행동 원자성                          |
+| Trait Engine      | 장기 특성, 획득/제거, 상호작용                                   |
+| Condition Engine  | 상태 효과의 지속/해제/중복/상충                                  |
+| History Engine    | 선택/변화 기록, 인과관계 ID, Snapshot 참조                       |
+| Branch Engine     | 깊은 복사 Snapshot, fork/checkout/diff, 부모 관계                |
+| AI Engine         | 구조화된 제안의 스키마 검증과 기본 콘텐츠 fallback               |
+| Rendering Engine  | WorldState 읽기 전용 시각화                                      |
 
 위 책임을 즉시 11개 빈 클래스로 만들지 않는다. 실제 구현이 생기는 단계에서 필요한 단위로 나눈다. 초기에는 Event Sourcing, 마이크로서비스, DB를 도입하지 않는다.
 
@@ -46,9 +60,15 @@ UI / 추후 Zustand
 
 브라우저 타이머는 수행할 tick 수만 결정한다. 엔진은 wall clock, requestAnimationFrame, Date.now, Math.random에 의존하지 않는다. 배속은 tick 결과를 바꾸지 않는다. Worker 도입 시 command sequence와 state revision으로 오래된 응답과 중복 명령을 거른다. UI와 Worker가 각각 별도 권위 상태를 진행시키지 않는다.
 
-## WorldState / 결정성 계획
+## 현재 WorldState와 결정성
 
-Phase 02에서 직렬화 가능한 WorldState와 규칙 버전을 정의한다. 동일한 초기 상태, Seed, RNG 상태, rulesVersion, 명령 순서는 동일한 결과를 만들어야 한다. 이벤트 정렬, 효과 적용 순서, ID 생성, 반올림도 결정적이어야 한다.
+`WorldState`는 형식·규칙 버전, 시드, 난수 상태, tick, revision, 이름, 시대, 6개 스탯, 4개 자원, 날씨를 담는다. 함수나 시계, 전역 난수 상태가 없다. `createWorld`와 명령 성공 결과는 각각 독립된 스탯·자원 객체를 갖는다.
+
+`step`은 현재 revision에서 1틱을 진행한다. `executeCommand`는 버전과 상태, 명령의 예상 revision과 입력 범위를 검사한 뒤 동일한 전이를 요청한 횟수만큼 적용한다. 실패 결과에는 오류 코드만 담긴다. 이름 변경은 revision만 한 번 올리고 시간과 난수를 보존한다. 이 설계는 한 세계에 전달된 명령의 순서를 검사한다. 여러 세계의 식별과 Worker 응답 구분은 후속 작업이다.
+
+같은 상태에서 시작하면 100틱을 한 번에 실행하거나 10틱씩 열 번 실행해도 같은 결과가 나온다. 규칙 버전과 난수 소비 순서는 [ADR 0002](adr/0002-deterministic-ticks.md)에 기록했다. 이벤트 정렬, 효과 적용 순서, ID 생성, 반올림도 추후 같은 결정성 계약을 따라야 한다.
+
+## 저장과 분기 계획
 
 Snapshot에는 적어도 다음 항목이 필요하다.
 

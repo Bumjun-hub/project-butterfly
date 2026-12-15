@@ -11,6 +11,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "simulate": "tsc -p tsconfig.simulate.json && node build/scripts/simulate.js",
     "typecheck": "next typegen && tsc --noEmit && tsc --project tsconfig.engine.json",
     "lint": "biome lint . --error-on-warnings",
     "format": "biome format --write .",

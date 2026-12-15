@@ -1,4 +1,4 @@
-/** Fixed design vocabulary only. Simulation rules start in Phase 02. */
+/** Shared identifiers and labels for the simulation and the introductory page. */
 export const CORE_STATS = [
   { id: "economy", label: "경제", name: "Economy", description: "생산과 교환의 역량" },
   { id: "technology", label: "기술", name: "Technology", description: "지식과 도구의 발전" },
