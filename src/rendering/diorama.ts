@@ -10,7 +10,7 @@ import {
   Scene,
   WebGLRenderer,
 } from "three";
-import type { Landscape } from "./landscape";
+import { taskFor, type Landscape } from "./landscape";
 import { villageLife } from "./life";
 import { meadow, terrain } from "./terrain";
 import { settlement, woodland } from "./village";
@@ -68,7 +68,7 @@ export function createIslandScene() {
     if (reset || !grow) life.reset();
     if (changed || (!grow && life.building)) {
       life.refresh(seed, village, grow && !reset);
-      set("village", () => settlement(seed, village, life.built));
+      set("village", () => settlement(seed, village, life.sites));
     }
     life.animate(0);
     const rainy = weather === "rain";
@@ -76,6 +76,7 @@ export function createIslandScene() {
     light.intensity = rainy ? 1.6 : 2.46;
     sky.color.setHex(rainy ? 0xc6deff : 0xe0efff);
     previous = plan;
+    return changed || reset || !grow;
   }
   function dispose() {
     life.dispose();
@@ -88,11 +89,13 @@ export function createIslandScene() {
   function animate(delta: number) {
     if (!life.animate(delta) || !previous) return false;
     const { seed, village } = previous;
-    set("village", () => settlement(seed, village, life.built));
+    set("village", () => settlement(seed, village, life.sites));
     return true;
   }
   return {
     scene,
+    poses: life.poses,
+    season: life.season,
     sync,
     animate,
     get building() {
@@ -111,6 +114,9 @@ export interface View {
   blocked: boolean;
   generation: number;
   tick: number;
+  month: number;
+  focus: number | null;
+  onTask: (task: string) => void;
 }
 
 export function mountIsland(canvas: HTMLCanvasElement, first: View) {
@@ -133,54 +139,76 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     frame = 0;
   let width = 0,
     height = 0;
-  let lastPlan = "";
+  let lastPlan: Landscape | undefined;
   let generation = -1,
+    month = 0,
     tick = 0,
     burst = 0;
   let reduced = motion.matches;
   let lastFrame = 0;
+  let centerX = 0,
+    centerZ = 0,
+    centerY = 0.08,
+    task = "";
   let slowFrames = 0,
     preview = false;
   function draw(time: number) {
     frame = 0;
     if (!width || !height || document.hidden) return;
-    // Limit ambient redraws to about 30 fps, keeping camera interaction responsive.
-    if (lastFrame && time - lastFrame < 32 && angle === target.angle && zoom === target.zoom) {
-      request();
-      return;
-    }
     const reset =
       generation !== target.generation || target.tick < tick || reduced !== motion.matches;
     reduced = motion.matches;
     if (reset || target.live || target.blocked) burst = 0;
+    else if (target.month !== month) burst = 1.25;
     else if (target.tick > tick) burst = 1.25;
+    if (reset || target.month !== month) model.season(target.month, reset || reduced);
+    month = target.month;
     generation = target.generation;
     tick = target.tick;
-    const next = JSON.stringify(target.plan);
-    if (reset || next !== lastPlan) {
-      model.sync(target.plan, !reset && !reduced);
-      renderer.shadowMap.needsUpdate = true;
-      lastPlan = next;
+    if (reset || target.plan !== lastPlan) {
+      const canopyChanged = lastPlan?.canopy !== target.plan.canopy;
+      if (model.sync(target.plan, !reset && !reduced) || canopyChanged)
+        renderer.shadowMap.needsUpdate = true;
+      lastPlan = target.plan;
     }
     const snap = target.dragging || motion.matches;
-    const elapsed = lastFrame ? Math.min(250, time - lastFrame) : 16;
+    const elapsed = lastFrame ? Math.max(0, time - lastFrame) : 16;
+    const delta = Math.min(elapsed, 40) / 1000;
     const moving = !reduced && !target.blocked && (target.live || burst > 0 || model.building);
     // Drop resolution only during slow animation. Paused views always use full detail.
     if (!moving) slowFrames = 0;
     else if (!preview) slowFrames = elapsed > 80 ? slowFrames + 1 : 0;
-    if (preview !== slowFrames >= 3) {
-      preview = slowFrames >= 3;
+    const slow = slowFrames >= 3;
+    if (preview !== slow) {
+      preview = slow;
       sizeBuffer();
     }
     if (moving) {
-      burst = Math.max(0, burst - elapsed / 1000);
-      if (model.animate(elapsed / 1000)) renderer.shadowMap.needsUpdate = true;
+      burst = Math.max(0, burst - delta);
+      if (model.animate(delta)) renderer.shadowMap.needsUpdate = true;
     }
-    const blend = 1 - Math.exp(-elapsed / 38);
+    const blend = 1 - Math.exp(-delta / 0.075);
     const move = (value: number, to: number) =>
       snap || Math.abs(to - value) < 0.002 ? to : value + (to - value) * blend;
     angle = move(angle, target.angle);
-    zoom = move(zoom, target.zoom);
+    const person = target.focus === null ? undefined : model.poses[target.focus];
+    const text =
+      person && target.focus !== null
+        ? taskFor(target.focus, month, person.work > 0.08, person.returning)
+        : "";
+    if (text !== task) {
+      task = text;
+      target.onTask(task);
+    }
+    const follow = (from: number, to: number) =>
+      reduced || Math.abs(to - from) < 0.001
+        ? to
+        : from + (to - from) * (1 - Math.exp(-delta / 0.18));
+    centerX = follow(centerX, person?.x ?? 0);
+    centerZ = follow(centerZ, person?.z ?? 0);
+    centerY = follow(centerY, person ? person.y + 0.37 : 0.08);
+    const goal = person ? target.zoom * 1.85 : target.zoom;
+    zoom = move(zoom, goal);
     const aspect = width / height;
     const yaw = (angle * Math.PI) / 180;
     const half = Math.max(6.31 + Math.sin(yaw) ** 2 * 1.04, 11.5 / aspect) / zoom;
@@ -188,14 +216,25 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     camera.right = half * aspect;
     camera.top = half;
     camera.bottom = -half;
-    camera.position.set(Math.sin(yaw) * 20, 14.6, Math.cos(yaw) * 20);
-    camera.lookAt(0, 0.08, 0);
+    camera.position.set(
+      centerX + Math.sin(yaw) * 20,
+      centerY + 14.52,
+      centerZ + Math.cos(yaw) * 20,
+    );
+    camera.lookAt(centerX, centerY, centerZ);
     camera.updateProjectionMatrix();
     renderer.render(model.scene, camera);
     if (canvas.dataset.view !== "3d") canvas.dataset.view = "3d";
     const activity = moving ? (model.building ? "building" : "walking") : "still";
     if (canvas.dataset.activity !== activity) canvas.dataset.activity = activity;
-    if (moving || angle !== target.angle || zoom !== target.zoom) {
+    if (
+      moving ||
+      angle !== target.angle ||
+      zoom !== goal ||
+      centerX !== (person?.x ?? 0) ||
+      centerZ !== (person?.z ?? 0) ||
+      centerY !== (person ? person.y + 0.37 : 0.08)
+    ) {
       lastFrame = time;
       request();
     } else lastFrame = 0;

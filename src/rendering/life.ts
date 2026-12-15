@@ -1,9 +1,9 @@
-import { Group, type Material, Mesh } from "three";
+import { Color, Group, type Material, Mesh, MeshLambertMaterial } from "three";
 import { Facets } from "./geometry";
 import type { Landscape } from "./landscape";
 import { arm, head, residents } from "./residents";
 import { sailboat } from "./terrain";
-import { type BuildingPart, homes, house, sails } from "./village";
+import { type BuildingPart, homes, house, sails, crops } from "./village";
 
 type Plot = ReturnType<typeof homes>[number];
 function mesh(material: Material, build: (m: Facets) => void) {
@@ -18,7 +18,14 @@ function phase(t: number, start: number, end: number) {
   return p * p * (3 - 2 * p);
 }
 
-function construction(material: Material, plot: Plot, level: number, start: number) {
+const finish = 2.37;
+function construction(
+  material: Material,
+  plot: Plot,
+  level: number,
+  initial: number,
+  oldFloors = 0,
+) {
   const { x, z, yaw, size, color, floors } = plot;
   const site = new Group();
   site.name = "construction";
@@ -31,7 +38,7 @@ function construction(material: Material, plot: Plot, level: number, start: numb
     site.add(piece);
     return piece;
   }
-  part("base");
+  const base = part("base");
   const frame = part("frame"),
     walls = part("walls"),
     roof = part("roof");
@@ -77,8 +84,13 @@ function construction(material: Material, plot: Plot, level: number, start: numb
     }
   });
   site.add(dust);
-  function animate(time: number) {
-    const t = Math.max(0, time - start);
+  let progress = initial;
+  function animate(delta: number, removing: boolean) {
+    progress += removing ? -delta : delta;
+    const t = Math.max(0, progress);
+    const foundation = phase(t, 0, 0.17);
+    base.scale.y = Math.max(0.001, foundation);
+    site.visible = t > 0;
     const rise = phase(t, 0.08, 0.7),
       fill = phase(t, 0.72, 1.46),
       cap = phase(t, 1.5, 1.97);
@@ -88,21 +100,36 @@ function construction(material: Material, plot: Plot, level: number, start: numb
     roof.visible = cap > 0;
     roof.scale.setScalar(0.002 + 0.998 * cap);
     roof.position.y = (1 - cap) * (0.67 * floors + 0.4);
-    props.visible = t < 1.86;
+    if (oldFloors) {
+      const height = oldFloors + (floors - oldFloors) * phase(t, 0.15, 1.92);
+      base.scale.y = 1;
+      frame.scale.y = walls.scale.y = height / floors;
+      roof.position.y = (height - floors) * 0.67;
+      roof.scale.setScalar(1);
+      walls.visible = roof.visible = site.visible = true;
+    }
+    props.scale.y = Math.max(0.001, phase(t, 0, 0.34) * (1 - phase(t, 1.65, 1.95)));
+    props.visible = t < 1.95;
     const swing = Math.sin(11 * t);
     worker.rotation.x = 0.08 + 0.15 * swing;
     mallet.rotation.x = -1.22 + 0.89 * swing;
-    worker.visible = t < 2.06;
+    worker.scale.setScalar(Math.max(0.001, phase(t, 0, 0.27) * (1 - phase(t, 1.86, 2.23))) / size);
+    worker.visible = t < 2.23;
     const puff = phase(t, 1.87, 2.37);
     dust.visible = puff > 0 && puff < 1;
     dust.scale.set(1 + puff * 0.35, Math.max(0.001, Math.sin(puff * Math.PI)), 1 + puff * 0.35);
     dust.position.y = puff * 0.27;
-    return t >= 2.37;
+    return removing ? t <= 0 : t >= finish;
   }
   return {
     site,
     animate,
-    start,
+    plot,
+    level,
+    oldFloors,
+    get progress() {
+      return progress;
+    },
     dispose() {
       site.traverse((node) => {
         if (node instanceof Mesh) node.geometry.dispose();
@@ -115,6 +142,36 @@ function construction(material: Material, plot: Plot, level: number, start: numb
 export function villageLife(material: Material) {
   const group = new Group();
   const people = residents(material);
+  const leaves = new MeshLambertMaterial({ vertexColors: true });
+  const bed = mesh(leaves, crops);
+  const fields = [bed, bed.clone(), bed.clone()];
+  fields.forEach((field, i) => {
+    field.name = "crops";
+    field.position.set(3.8 + i * 1.08, 0.088, 2.11 - i * 0.32);
+    field.rotation.y = 0.28;
+    group.add(field);
+  });
+  const tint = new Color();
+  let height = 0.05;
+  function season(month: number, snap: boolean) {
+    height = [0.05, 0.05, 0.12, 0.24, 0.43, 0.63, 0.82, 0.97, 1, 0.78, 0.25, 0.05][month] ?? 0.05;
+    tint.setHex(
+      month < 2 || month === 11
+        ? 0xd5a75c
+        : month < 5
+          ? 0x9ecf4b
+          : month < 7
+            ? 0x75af35
+            : month === 7
+              ? 0xc7c03b
+              : 0xffc329,
+    );
+    if (snap) {
+      leaves.color.copy(tint);
+      for (const field of fields) field.scale.y = height;
+    }
+  }
+  season(0, true);
   const blades = mesh(material, sails);
   blades.name = "mill-sails";
   const pivot = new Group();
@@ -133,29 +190,58 @@ export function villageLife(material: Material) {
   let seconds = 0,
     count = 0;
   const sites = new Map<number, ReturnType<typeof construction>>();
+  let previous: Plot[] = [];
+  let previousLevel = 0;
   function refresh(seed: number, v: Landscape["village"], grow: boolean) {
     const plots = homes(seed, v);
-    const first = grow ? count : v.homes;
-    for (const [index, old] of sites) {
-      old.dispose();
-      if (!grow || index >= v.homes) sites.delete(index);
-    }
-    // Completion stays in plot order so the static prefix never covers an active site.
-    let latest = seconds;
-    for (const [index, plot] of plots.entries()) {
-      const old = sites.get(index);
-      if (!old && index < first) continue;
-      const start = old?.start ?? Math.max(latest, seconds + Math.min(index - first, 4) * 0.12);
-      latest = Math.max(latest, start);
-      const build = construction(material, plot, v.technology, start);
-      sites.set(index, build);
-      group.add(build.site);
+    if (!grow) {
+      for (const build of sites.values()) build.dispose();
+      sites.clear();
+    } else {
+      // Each lot owns its progress. A reversal retraces the same build instead
+      // of dropping the entire mesh or hiding a neighbour for a frame.
+      for (let i = 0; i < Math.max(count, v.homes); i++) {
+        const old = sites.get(i);
+        const before = previous[i],
+          after = plots[i];
+        if (!after && old && !old.oldFloors) continue;
+        if (after && old && old.level === v.technology && old.plot.floors === after.floors)
+          continue;
+        const plot = after ?? before;
+        if (!plot) continue;
+        if (!old && before && after && before.floors === after.floors) continue;
+        old?.dispose();
+        const upgrading = before && after && before.floors !== after.floors && !old;
+        const delay = Math.min(5, Math.max(0, i - count)) * 0.18;
+        const progress = after ? (old?.progress ?? (upgrading ? 0 : -delay)) : finish;
+        if (!after && progress <= 0) {
+          sites.delete(i);
+          continue;
+        }
+        const build = construction(
+          material,
+          plot,
+          after ? v.technology : previousLevel,
+          progress,
+          upgrading ? before.floors : after ? old?.oldFloors : 0,
+        );
+        sites.set(i, build);
+        group.add(build.site);
+      }
     }
     count = v.homes;
+    fields.forEach((field, i) => {
+      field.visible = count > 0 && (i < 2 || v.age !== "settlement");
+    });
+    previous = plots;
+    previousLevel = v.technology;
     pivot.visible = count > 0 && v.age !== "settlement";
   }
   function animate(delta: number) {
     seconds += delta;
+    const blend = 1 - Math.exp(-delta * 6);
+    leaves.color.lerp(tint, blend);
+    for (const field of fields) field.scale.y += (height - field.scale.y) * blend;
     people.animate(seconds, count);
     blades.rotation.z = -seconds * 0.93;
     boats.forEach((boat, i) => {
@@ -166,7 +252,7 @@ export function villageLife(material: Material) {
     });
     let completed = false;
     for (const [i, build] of sites) {
-      if (build.animate(seconds)) {
+      if (build.animate(delta, i >= count)) {
         build.dispose();
         sites.delete(i);
         completed = true;
@@ -176,11 +262,11 @@ export function villageLife(material: Material) {
   }
   return {
     group,
+    poses: people.poses,
+    season,
     refresh,
     animate,
-    get built() {
-      return count - sites.size;
-    },
+    sites,
     get building() {
       return sites.size > 0;
     },
@@ -189,6 +275,8 @@ export function villageLife(material: Material) {
     },
     dispose() {
       people.dispose();
+      bed.geometry.dispose();
+      leaves.dispose();
       blades.geometry.dispose();
       for (const boat of boats) boat.geometry.dispose();
       for (const build of sites.values()) build.dispose();

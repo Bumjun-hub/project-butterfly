@@ -27,6 +27,7 @@ type Panel =
   | "branches"
   | "storage";
 export type GameSession = Multiverse & {
+  month: number;
   mapGeneration: number;
   panel: Panel | null;
   speed: Speed;
@@ -38,8 +39,8 @@ export type GameSession = Multiverse & {
   pause: () => void;
   setSpeed: (speed: Speed) => void;
   setStop: (stop: boolean) => void;
-  tick: (expected: WorldState) => void;
-  advance: (mode: "year" | "next" | "skip") => void;
+  tick: (expected: WorldState, month: number) => void;
+  advance: (mode: "month" | "year" | "next" | "skip") => void;
   choose: (expected: WorldState, eventId: string, choiceId: string) => void;
   configure: (name: string, seed?: string) => void;
   restore: (eventId: string) => void;
@@ -54,19 +55,24 @@ export function createSession() {
     function replace(timeline: Multiverse) {
       set({
         ...timeline,
+        month: timeline.month ?? 0,
         mapGeneration: get().mapGeneration + 1,
         running: false,
         error: null,
         panel: timeline.world.pendingEvent ? "event" : null,
       });
     }
-    function progress(mode: "year" | "next" | "skip" | "timer") {
+    function progress(mode: "month" | "year" | "next" | "skip" | "timer") {
       const state = get();
       const automatic = mode === "timer";
       if (mode === "skip" && state.panel !== "event") return;
       if (automatic && (!state.running || state.panel)) return;
       if (!automatic && state.panel && mode !== "skip") return;
       if (!automatic && mode !== "skip" && state.world.pendingEvent) return state.open("event");
+      if ((automatic || mode === "month") && state.month < 11) {
+        set({ month: state.month + 1, error: null });
+        return;
+      }
       let world = state.world;
       let year = state.year;
       const entries: RecordEntry[] = [];
@@ -84,6 +90,7 @@ export function createSession() {
         world,
         year,
         history: entries.length ? [...state.history, ...entries] : state.history,
+        month: mode === "year" ? state.month : 0,
         running: automatic && !stop,
         panel: stop ? "event" : null,
         error:
@@ -92,6 +99,7 @@ export function createSession() {
     }
     return {
       ...root(beginning(12345)),
+      month: 0,
       mapGeneration: 0,
       fork: (eventId) => {
         const next = fork(get(), eventId);
@@ -106,7 +114,7 @@ export function createSession() {
       restore: (eventId) => {
         const restored = restoreBranch(get(), eventId);
         if (!restored) return set({ error: "이 사건은 복원할 수 없어요." });
-        replace({ ...get(), ...restored });
+        replace({ ...get(), ...restored, month: 0 });
       },
       load: (text) => {
         const parsed = decodeSave(text);
@@ -130,8 +138,8 @@ export function createSession() {
       },
       setSpeed: (speed) => set({ speed }),
       setStop: (stopOnEvent) => set({ stopOnEvent }),
-      tick: (expected) => {
-        if (expected === get().world) progress("timer");
+      tick: (expected, month) => {
+        if (expected === get().world && month === get().month) progress("timer");
       },
       advance: progress,
       choose: (expected, eventId, choiceId) => {
@@ -169,6 +177,7 @@ export function createSession() {
             ? {}
             : {
                 year: null,
+                month: 0,
                 decision: null,
                 id: 0,
                 forkPoint: null,

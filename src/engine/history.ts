@@ -45,6 +45,8 @@ export interface Present {
   decision: Decision | null;
 }
 export interface Timeline extends Present {
+  /** Elapsed months since the last annual settlement. Omitted in January. */
+  month?: number;
   history: readonly RecordEntry[];
 }
 

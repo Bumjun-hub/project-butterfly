@@ -16,8 +16,8 @@ export function root(timeline: Timeline): Multiverse {
 }
 
 // Keep the active timeline in one place. Only plain data goes into inactive branches.
-function branch({ id, forkPoint, world, decision, year, history }: Branch): Branch {
-  return { id, forkPoint, world, decision, year, history };
+function branch({ id, forkPoint, world, decision, year, history, month }: Branch): Branch {
+  return { id, forkPoint, world, decision, year, history, ...(month ? { month } : {}) };
 }
 
 export function branches(current: Multiverse): Branch[] {

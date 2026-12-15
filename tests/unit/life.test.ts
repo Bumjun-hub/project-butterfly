@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createWorld } from "@/engine";
 import { createIslandScene } from "@/rendering/diorama";
 import { landscape } from "@/rendering/landscape";
+import { homes } from "@/rendering/village";
 import { walk } from "@/rendering/residents";
 
 const first = landscape(createWorld(12345));
@@ -21,6 +22,51 @@ function create() {
 }
 
 describe("village animation", () => {
+  it("keeps plots stable through upgrades and reverses construction without popping", () => {
+    const upgraded = { ...first, village: { ...first.village, technology: 2 } };
+    const sizes = (v: typeof first) => homes(v.seed, v.village).map((p) => p.size);
+    expect(sizes(upgraded)).toEqual(sizes(first));
+    const { model, find } = create();
+    model.sync(upgraded, true);
+    expect(find("walls").scale.y).toBe(0.5);
+    model.animate(1);
+    expect(find("walls").scale.y).toBeGreaterThan(0.5);
+    model.sync(first);
+    model.sync(plan(7), true);
+    model.animate(1.2);
+    const wall = find("walls"),
+      height = wall.scale.y;
+    model.sync(plan(6), true);
+    expect(find("walls")).toBe(wall);
+    expect(wall.scale.y).toBe(height);
+    model.animate(0.15);
+    expect(wall.scale.y).toBeLessThan(height);
+    model.sync(plan(7), true);
+    model.animate(0.15);
+    expect(wall.scale.y).toBeCloseTo(height);
+    model.dispose();
+  });
+  it("grows crops gradually and keeps consecutive steps continuous along every route", () => {
+    for (let id = 0; id < 8; id++) {
+      let last = walk(id, 0),
+        max = 0;
+      for (let n = 1; n <= 900; n++) {
+        const p = walk(id, n * 0.04);
+        max = Math.max(max, Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z));
+        last = p;
+      }
+      expect(max).toBeLessThan(0.045);
+    }
+    const { model, find } = create();
+    const crop = find("crops");
+    model.season(8, false);
+    model.animate(0.1);
+    expect(crop.scale.y).toBeGreaterThan(0.05);
+    expect(crop.scale.y).toBeLessThan(1);
+    model.season(0, true);
+    expect(crop.scale.y).toBe(0.05);
+    model.dispose();
+  });
   it("crosses the river on the deck, walks down to the dock and pauses before heading back", () => {
     const sample = (i: number) => Array.from({ length: 500 }, (_, t) => walk(i, t * 0.05));
     const deck = sample(0).filter((p) => p.x >= -3.5 && p.x <= -1.9);
@@ -102,6 +148,11 @@ describe("village animation", () => {
     expect(model.building).toBe(false);
     model.sync(plan(10), true);
     model.sync(plan(5), true);
+    expect(model.building).toBe(true);
+    expect(find("roof").visible).toBe(true);
+    model.animate(0.95);
+    expect(find("roof").visible).toBe(false);
+    model.animate(1.6);
     expect(model.building).toBe(false);
     model.dispose();
   });

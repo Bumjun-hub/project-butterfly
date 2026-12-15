@@ -43,7 +43,7 @@ test("renders a live city, rotates the orthographic view, zooms and resets", asy
   game.configure("해오름", "42");
   game.setStop(false);
   game.toggle();
-  for (let i = 0; i < 100; i++) game.tick(getState().world);
+  for (let i = 0; i < 1200; i++) game.tick(getState().world, getState().month);
   expect(getState().world.age).toBe("urban");
   await load(page, encodeSave(getState()));
   await expect(page.locator(".world-title")).toContainText("도시 시대");

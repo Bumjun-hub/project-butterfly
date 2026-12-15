@@ -221,6 +221,37 @@
   border-color: var(--brass);
   color: var(--brass);
 }
+.watch-panel {
+  position: absolute;
+  top: 18px;
+  left: var(--edge);
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: #101e20ed;
+  text-align: center;
+  font-size: 13px;
+}
+.watch-panel fieldset {
+  padding: 0;
+  border: none;
+  margin: 0;
+}
+.watch-panel button {
+  padding: 0 9px;
+  height: 32px;
+}
+.watch-panel button[aria-pressed="true"] {
+  color: var(--brass);
+  background: #d8ac5f25;
+  border-radius: 4px;
+}
+.watch-panel span {
+  display: block;
+  color: var(--brass);
+  font-size: 12px;
+  margin: 4px 0;
+}
 .zoom {
   position: absolute;
   bottom: 12px;
@@ -410,6 +441,16 @@
   gap: 3px;
   flex-direction: column;
   line-height: 1;
+}
+.calendar {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.calendar b {
+  color: var(--brass);
+  font-size: 15px;
+  font-weight: 500;
 }
 .date strong {
   font:
@@ -778,7 +819,21 @@
     gap: 5px;
     font-size: 12px;
   }
-  :where(.observe) + .zoom {
+  .watch-panel {
+    left: auto;
+    top: 0;
+    padding: 3px;
+    font-size: 12px;
+  }
+  .watch-panel button {
+    height: 27px;
+    padding: 0 7px;
+  }
+  .watch-panel span {
+    margin: 2px 0;
+    font-size: 11px;
+  }
+  :where(.observe) ~ .zoom {
     left: calc(50% - 30px);
   }
   .zoom {
@@ -904,7 +959,17 @@
     min-width: 52px;
   }
   .date strong {
-    font-size: 21px;
+    font-size: 18px;
+  }
+  .calendar b {
+    font-size: 13px;
+  }
+  .steps {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .steps button {
+    gap: 3px;
   }
   .chart {
     margin: 8px 0 27px;

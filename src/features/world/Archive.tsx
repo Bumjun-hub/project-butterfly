@@ -250,7 +250,8 @@ function preview(text: string) {
       Number.isSafeInteger(world.tick) &&
       Number.isSafeInteger(world.seed)
     ) {
-      const summary = `${world.name} · ${world.tick}년 · 시드 ${world.seed}`;
+      const month = (multiple ? data.branches[data.activeId]?.month : data.month) ?? 0;
+      const summary = `${world.name} · ${world.tick}년${month && Number.isInteger(month) ? ` ${month + 1}월` : ""} · 시드 ${world.seed}`;
       return multiple ? `${summary} · 세계 ${data.branches.length}개` : summary;
     }
   } catch {

@@ -105,12 +105,23 @@ function fields(m: Facets, advanced: boolean) {
       m.box(0, 0, 0, 1.05, 0.04, 2.36, 0x956338);
       for (let j = 0; j < 10; j++) {
         const z = j * 0.226 - 1;
-        m.box(0, 0.04, z, 1, 0.1, 0.175, i === 1 ? 0xe8aa32 : 0xf8ce54);
-        m.box(0, 0.14, z, 1, 0.034, 0.12, i === 1 ? 0xffc338 : 0xffdf79);
+        m.box(0, 0.04, z, 1, 0.025, 0.175, i === 1 ? 0xb07f50 : 0xbf8953);
       }
       for (const x of [-0.48, 0.48]) m.box(x, 0, 1.18, 0.072, 0.36, 0.07, timber);
       m.box(0, 0.2, 1.18, 1.08, 0.06, 0.055, 0xc08a54);
     });
+  }
+}
+
+export function crops(m: Facets) {
+  for (let row = 0; row < 10; row++) {
+    const z = row * 0.226 - 1;
+    for (let i = 0; i < 7; i++) {
+      const x = (i - 3) * 0.142,
+        height = 0.13 + ((row * 5 + i * 3) % 7) * 0.01;
+      m.box(x, 0, z, 0.117, height, 0.104, (i + row) % 3 === 0 ? 0xd3bd92 : 0xf8e9c9);
+      m.cone(x, height, z, 0.083, 0.039, 0.066, 0xfff9ea, 5);
+    }
   }
 }
 
@@ -127,26 +138,32 @@ function supplies(m: Facets) {
 export function homes(seed: number, v: Landscape["village"]) {
   const random = sampler(seed ^ 0x923267);
   const roofs = [0xc04c27, 0xe67638, 0xab3b24, 0xd65525, 0xad5831];
-  return plots.slice(0, v.homes).map(([x, z, yaw], i) => ({
-    x,
-    z,
-    yaw,
-    color:
-      v.technology >= 2 && i % 3 === 0
-        ? slate
-        : element(roofs, Math.floor(random() * roofs.length)),
-    floors:
-      v.age === "urban" ? 2 + (i % 3 === 0 ? 1 : 0) : v.technology >= 2 && i % 2 === 0 ? 2 : 1,
-    size: 0.74 + random() * 0.18,
-  }));
+  return plots.slice(0, v.homes).map(([x, z, yaw], i) => {
+    // Consume both samples for every lot, including lots that unlock slate roofs.
+    const roof = element(roofs, Math.floor(random() * roofs.length));
+    return {
+      x,
+      z,
+      yaw,
+      color: v.technology >= 2 && i % 3 === 0 ? slate : roof,
+      floors:
+        v.age === "urban" ? 2 + (i % 3 === 0 ? 1 : 0) : v.technology >= 2 && i % 2 === 0 ? 2 : 1,
+      size: 0.74 + random() * 0.18,
+    };
+  });
 }
-export function settlement(seed: number, v: Landscape["village"], built = v.homes) {
+export function settlement(
+  seed: number,
+  v: Landscape["village"],
+  active?: ReadonlyMap<number, unknown>,
+) {
   const m = new Facets();
   const urban = v.age === "urban",
     advanced = v.age !== "settlement";
   if (v.homes > 0) {
     supplies(m);
-    for (const { x, z, yaw, color, floors, size } of homes(seed, v).slice(0, built)) {
+    for (const [i, { x, z, yaw, color, floors, size }] of homes(seed, v).entries()) {
+      if (active?.has(i)) continue;
       m.place(x, 0, z, yaw, size, () => house(m, color, floors, v.technology));
     }
     m.place(0.26, 0, -0.43, 0.24, 1.25, () =>

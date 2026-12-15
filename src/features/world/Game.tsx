@@ -4,7 +4,7 @@ import { useStore } from "zustand";
 import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "@/engine/catalog";
 import { describeCivilization, getPendingEvent } from "@/engine";
 import { paintIsland } from "@/rendering/island";
-import { landscape } from "@/rendering/landscape";
+import { landscape, occupations } from "@/rendering/landscape";
 import type { mountIsland, View } from "@/rendering/diorama";
 import { Butterfly, Icon } from "./Icon";
 import { createSession, type GameSession, SPEEDS } from "./session";
@@ -16,6 +16,10 @@ function Island({ game }: { game: GameSession }) {
   const { world, running, panel, mapGeneration } = game;
   const [returnZoom, saveZoom] = useState<number | null>(null);
   const watching = returnZoom !== null;
+  const [selected, select] = useState<number | null>(null);
+  const [task, onTask] = useState("");
+  const plan = useMemo(() => landscape(world), [world]);
+  const focus = watching && selected !== null && selected < plan.village.homes ? selected : null;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [zoom, setZoom] = useState(1);
   const [angle, setAngle] = useState(homeAngle);
@@ -25,7 +29,10 @@ function Island({ game }: { game: GameSession }) {
   const renderer = useRef<ReturnType<typeof mountIsland>>(null);
   const current = useMemo<View>(
     () => ({
-      plan: landscape(world),
+      plan,
+      month: game.month,
+      focus,
+      onTask,
       zoom,
       angle,
       dragging,
@@ -34,7 +41,19 @@ function Island({ game }: { game: GameSession }) {
       generation: mapGeneration,
       tick: world.tick,
     }),
-    [world, zoom, angle, dragging, running, watching, panel, mapGeneration],
+    [
+      world.tick,
+      plan,
+      game.month,
+      focus,
+      zoom,
+      angle,
+      dragging,
+      running,
+      watching,
+      panel,
+      mapGeneration,
+    ],
   );
   const view = useRef<View>(current);
   useEffect(() => {
@@ -82,7 +101,7 @@ function Island({ game }: { game: GameSession }) {
         className={flat ? "flat-map" : "model-map"}
         data-view={flat ? "2d" : undefined}
         data-zoom={zoom}
-        data-close={!flat && zoom > 1.25 ? "true" : undefined}
+        data-close={!flat && (zoom > 1.25 || focus !== null) ? "true" : undefined}
         data-angle={flat ? 0 : angle}
         width="2000"
         height="1400"
@@ -135,6 +154,7 @@ function Island({ game }: { game: GameSession }) {
           title="연도를 넘기지 않고 주민들의 일상을 가까이서 관찰해요"
           onClick={() => {
             if (returnZoom === null) {
+              select(null);
               saveZoom(zoom);
               setZoom(Math.max(zoom, window.innerWidth <= 900 ? 2.25 : 1.75));
             } else {
@@ -146,6 +166,28 @@ function Island({ game }: { game: GameSession }) {
           <Icon name={watching ? "fit" : "population"} size={17} />
           {watching ? "관찰 종료" : "마을 관찰"}
         </button>
+      )}
+      {!flat && watching && plan.village.homes > 0 && (
+        <div className="watch-panel">
+          <fieldset aria-label="주민 따라가기">
+            <button type="button" aria-pressed={focus === null} onClick={() => select(null)}>
+              전체
+            </button>
+            {occupations
+              .filter((o) => o.id < plan.village.homes)
+              .map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  aria-pressed={focus === o.id}
+                  onClick={() => select(o.id)}
+                >
+                  {o.name}
+                </button>
+              ))}
+          </fieldset>
+          <span>{focus === null ? "주민을 고르면 카메라가 따라가요" : task}</span>
+        </div>
       )}
       <div className="zoom">
         {!flat && (
@@ -276,10 +318,13 @@ function Clock({ game }: { game: GameSession }) {
       {!game.panel && game.error && <p role="alert">{game.error}</p>}
       <div className="timeline">
         <div className="date">
-          <strong>
-            {world.tick}
-            <small>년</small>
-          </strong>
+          <div className="calendar">
+            <strong>
+              {world.tick}
+              <small>년</small>
+            </strong>
+            <b>{game.month + 1}월</b>
+          </div>
           <span>{running ? "진행 중" : "일시정지"}</span>
         </div>
         <button
@@ -305,6 +350,10 @@ function Clock({ game }: { game: GameSession }) {
           ))}
         </div>
         <div className="steps">
+          <button type="button" onClick={() => advance("month")} disabled={running}>
+            <Icon name="step" size={16} />
+            1개월 진행
+          </button>
           <button type="button" onClick={() => advance("year")} disabled={running}>
             <Icon name="step" size={16} />
             1년 진행
@@ -322,12 +371,12 @@ function Clock({ game }: { game: GameSession }) {
 export function Game() {
   const [store] = useState(() => createSession());
   const game = useStore(store);
-  const { world, running, speed, tick, open, pause, toggle } = game;
+  const { world, running, speed, tick, open, pause, toggle, month } = game;
   useEffect(() => {
     if (!running) return;
-    const timer = window.setTimeout(() => tick(world), 1000 / speed);
+    const timer = window.setTimeout(() => tick(world, month), 1000 / speed);
     return () => window.clearTimeout(timer);
-  }, [running, speed, world, tick]);
+  }, [running, speed, world, tick, month]);
   useEffect(() => {
     function hidden() {
       if (document.hidden) pause();

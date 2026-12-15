@@ -19,6 +19,51 @@ export function landscape(world: WorldState) {
 }
 
 export type Landscape = ReturnType<typeof landscape>;
+
+export const occupations = [
+  { id: 2, name: "농부" },
+  { id: 1, name: "어부" },
+  { id: 0, name: "짐꾼" },
+  { id: 4, name: "물지게꾼" },
+];
+export function taskFor(id: number, month: number, working: boolean, returning: boolean) {
+  switch (id) {
+    case 2:
+      if (returning) return working ? "광장에서 짐 정리" : "광장으로 돌아가는 중";
+      if (!working) return "밭으로 가는 중";
+      return month < 2 || month === 11
+        ? "밭고랑 정비"
+        : month < 5
+          ? "파종 준비"
+          : month < 8
+            ? "잡초 뽑기"
+            : "곡식 수확";
+    case 1:
+      return returning
+        ? working
+          ? "어획물 정리"
+          : "마을로 운반 중"
+        : working
+          ? "부두에서 낚시"
+          : "부두로 가는 중";
+    case 0:
+      return returning
+        ? working
+          ? "짐 내려놓기"
+          : "다리 건너 운반 중"
+        : working
+          ? "짐 싣기"
+          : "광장으로 가는 중";
+    default:
+      return returning
+        ? working
+          ? "우물에서 물 긷기"
+          : "우물로 돌아가는 중"
+        : working
+          ? "물통 비우기"
+          : "부두로 물 배달";
+  }
+}
 export function sampler(seed: number) {
   let state = seed >>> 0;
   return () => {

@@ -62,7 +62,7 @@ test("stops at harvest, applies a decision once and unlocks the academy", async 
   await page.getByRole("button", { name: "5배속" }).click();
   await page.getByRole("button", { name: "자동 진행" }).click();
   const modal = page.getByRole("dialog");
-  await expect(modal).toHaveAccessibleName("창고를 채운 곡식");
+  await expect(modal).toHaveAccessibleName("창고를 채운 곡식", { timeout: 12000 });
   await expect(modal).toContainText("식량 −30");
   await expect(modal).toContainText("국고를 더 써야");
   await page.screenshot({ path: testInfo.outputPath("choice.png") });
@@ -96,7 +96,7 @@ test("pauses, changes speed, skips an event and supports uninterrupted play", as
   await page.getByRole("button", { name: "2배속" }).click();
   await page.getByRole("button", { name: "자동 진행" }).click();
   await page.getByRole("button", { name: "5배속" }).click();
-  await expect(page.locator(".date strong")).toHaveText(/^(?:[6-9]|\d{2,})년$/);
+  await expect(page.locator(".date strong")).toHaveText(/^(?:[6-9]|\d{2,})년$/, { timeout: 15000 });
   await page.getByRole("button", { name: "일시정지" }).click();
   await expect(page.getByRole("button", { name: "자동 진행" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);

@@ -26,7 +26,8 @@ function runYears(session: ReturnType<typeof createSession>, years: number) {
   game.open(null);
   game.setStop(false);
   game.toggle();
-  for (let i = 0; i < years; i++) game.tick(session.getState().world);
+  for (let i = 0; i < years * 12; i++)
+    game.tick(session.getState().world, session.getState().month);
   game.pause();
 }
 
@@ -126,7 +127,7 @@ describe("versioned save replay", () => {
     const old = copy.getState();
     old.toggle();
     expect(old.load(text)).toBeNull();
-    old.tick(old.world);
+    old.tick(old.world, old.month);
     expect(copy.getState()).toMatchObject({
       panel: "event",
       running: false,

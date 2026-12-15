@@ -78,7 +78,9 @@ UI / 화면별 Zustand
   → UI 표시 / 렌더러 / 저장 어댑터
 ```
 
-브라우저 타이머는 수행할 tick 수만 결정한다. 엔진은 wall clock, requestAnimationFrame, Date.now, Math.random에 의존하지 않는다. 배속은 tick 결과를 바꾸지 않는다. Worker 도입 시 command sequence와 state revision으로 오래된 응답과 중복 명령을 거른다. UI와 Worker가 각각 별도 권위 상태를 진행시키지 않는다.
+브라우저 타이머는 활성 세계의 경과 월을 한 달씩 늘린다. 12개월마다 `record`를 한 번 실행한다. 타이머가 시작할 때의 세계 참조와 월이 일치할 때만 진행한다. 엔진은 wall clock, requestAnimationFrame, Date.now, Math.random에 의존하지 않는다. 배속은 tick 결과를 바꾸지 않는다.
+
+단일 세계와 각 분기에 선택적 `month`를 저장한다. 1월에는 필드를 생략하고 2~12월은 정수 1~11로 기록한다. 연간 기록과 난수는 기존 방식으로 검증하며 월은 정수 범위를 확인한다. 연말 사건 스냅샷으로 돌아갈 때는 결산을 마친 직후인 1월부터 다시 시작한다.
 
 ## 현재 WorldState와 결정성
 

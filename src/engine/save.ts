@@ -15,7 +15,7 @@ const limit = "저장 범위는 모든 세계를 합쳐 10만 년, 명령 20만 
 type ReadResult<T = Timeline> = { ok: true; timeline: T } | { ok: false; error: string };
 const bad = { ok: false, error: invalid } as const;
 
-function envelope({ world, year, decision, history }: Timeline) {
+function envelope({ world, year, decision, history, month }: Timeline) {
   return {
     format: FORMAT,
     version: 1,
@@ -27,6 +27,7 @@ function envelope({ world, year, decision, history }: Timeline) {
     year,
     decision,
     history,
+    ...(month ? { month } : {}),
   };
 }
 
@@ -196,6 +197,8 @@ function replay(
   )
     return { ok: false, error: unsupported };
   const { seed, tick, revision } = data.world;
+  const month = data.month ?? 0;
+  if (typeof month !== "number" || !Number.isInteger(month) || month < 0 || month >= 12) return bad;
   if (
     typeof seed !== "number" ||
     !isUint32(seed) ||
@@ -256,6 +259,7 @@ function replay(
   }
   const timeline = {
     world: current.world,
+    ...(month ? { month } : {}),
     decision: current.decision,
     year: current.year,
     history,

@@ -99,7 +99,7 @@ describe("parallel histories", () => {
     for (const id of [1, 0]) {
       if (getState().id !== id) game.checkout(id);
       game.toggle();
-      for (let i = 2; i < 1000; i++) game.tick(getState().world);
+      for (let i = 2 * 12; i < 1000 * 12; i++) game.tick(getState().world, getState().month);
       game.pause();
     }
     const state = getState(),
@@ -169,7 +169,7 @@ describe("parallel histories", () => {
     game.checkout(0);
     expect(getState().running).toBe(false);
     game.toggle();
-    game.tick(old.world);
+    game.tick(old.world, old.month);
     expect(getState().world.tick).toBe(2);
     game.checkout(1);
     game.choose(pending.world, harvest, "share");

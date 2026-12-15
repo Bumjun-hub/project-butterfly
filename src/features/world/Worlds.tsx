@@ -111,14 +111,14 @@ function Comparison({ game, other }: { game: GameSession; other: Branch }) {
         {[game, other].map((branch) => (
           <div key={branch.id}>
             <small>
-              {nameOf(branch.id)} · {branch.world.tick}년
+              {nameOf(branch.id)} · {branch.world.tick}년 {(branch.month ?? 0) + 1}월
             </small>
             <strong>{branch.world.name}</strong>
             <span>{ageOf(branch.world.age)}</span>
           </div>
         ))}
       </div>
-      {game.world.tick !== other.world.tick && (
+      {(game.world.tick !== other.world.tick || game.month !== (other.month ?? 0)) && (
         <p className="time-gap">진행 연도가 달라요. 각 세계의 마지막 상태를 비교해요.</p>
       )}
       <h3>갈라진 역사</h3>
@@ -208,7 +208,7 @@ export function Worlds({ game }: { game: GameSession }) {
       <nav aria-label="평행세계 목록">
         <h3>비교할 세계 선택</h3>
         <ol>
-          {all.map(({ id, forkPoint, world }) => (
+          {all.map(({ id, forkPoint, world, month }) => (
             <li key={id} style={{ paddingLeft: Math.min(depths[id] ?? 0, 3) * 12 }}>
               <button
                 type="button"
@@ -223,7 +223,7 @@ export function Worlds({ game }: { game: GameSession }) {
                   {game.id === id && <b>현재</b>}
                 </span>
                 <strong>
-                  {world.name} · {world.tick}년
+                  {world.name} · {world.tick}년 {(month ?? 0) + 1}월
                 </strong>
                 {forkPoint && (
                   <small>

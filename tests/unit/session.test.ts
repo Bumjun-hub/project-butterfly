@@ -1,16 +1,56 @@
 import { describe, expect, it } from "vitest";
-import { createWorld, step } from "@/engine";
+import { createWorld, step, encodeSave, decodeSave } from "@/engine";
 import { createSession, SPEEDS } from "@/features/world/session";
 
 describe("browser game session", () => {
-  it("replays the same decisions at every speed with exactly one year per clock pulse", () => {
+  it("settles once after twelve months and restores a partial year", () => {
+    const { getState } = createSession();
+    const game = getState();
+    for (let i = 0; i < 11; i++) game.advance("month");
+    expect(getState().month).toBe(11);
+    expect(getState().world).toBe(game.world);
+    const saved = encodeSave(getState());
+    for (const month of [-1, 12, 3.25, "9", null]) {
+      expect(decodeSave(JSON.stringify({ ...JSON.parse(saved), month })).ok).toBe(false);
+    }
+    game.advance("month");
+    expect(getState().world).toEqual(step(game.world));
+    expect(getState().month).toBe(0);
+    expect(game.load(saved)).toBeNull();
+    expect(getState().month).toBe(11);
+    game.advance("month");
+    expect(getState().world).toEqual(step(game.world));
+  });
+  it("keeps branch calendars separate across checkout, saves and rewinds", () => {
+    const { getState } = createSession();
+    const game = getState();
+    game.configure("나래", "0");
+    game.advance("next");
+    game.choose(getState().world, "0-2-harvest", "study");
+    game.open(null);
+    game.advance("month");
+    game.fork("0-2-harvest");
+    expect(getState().month).toBe(0);
+    game.choose(getState().world, "0-2-harvest", "share");
+    game.open(null);
+    for (let i = 0; i < 4; i++) game.advance("month");
+    expect(game.load(encodeSave(getState()))).toBeNull();
+    expect(getState().month).toBe(4);
+    game.checkout(0);
+    expect(getState().month).toBe(1);
+    game.restore("0-2-harvest");
+    expect(getState().month).toBe(0);
+    game.checkout(1);
+    expect(getState().month).toBe(4);
+  });
+  it("replays the same decisions at every speed with twelve monthly pulses per year", () => {
     const outcomes = SPEEDS.map((speed) => {
       const { getState } = createSession();
       const game = getState();
       game.configure("첫 정착지", "0");
       game.setSpeed(speed);
       game.toggle();
-      for (let i = 0; i < 10; i++) game.tick(getState().world);
+      for (let i = 0; i < 120; i++) game.tick(getState().world, getState().month);
       expect(getState()).toMatchObject({
         panel: "event",
         running: false,
@@ -19,13 +59,13 @@ describe("browser game session", () => {
       game.choose(getState().world, "0-2-harvest", "study");
       game.open(null);
       game.toggle();
-      for (let i = 0; i < 3; i++) game.tick(getState().world);
+      for (let i = 0; i < 36; i++) game.tick(getState().world, getState().month);
       expect(getState().world.tick).toBe(5);
       game.choose(getState().world, "0-5-market", "academy");
       game.open(null);
       game.setStop(false);
       game.toggle();
-      for (let i = 0; i < 995; i++) game.tick(getState().world);
+      for (let i = 0; i < 995 * 12; i++) game.tick(getState().world, getState().month);
       expect(getState().world.tick).toBe(1000);
       return getState().world;
     });
@@ -37,15 +77,19 @@ describe("browser game session", () => {
     const initial = a.getState();
     initial.toggle();
     initial.pause();
-    initial.tick(initial.world);
+    initial.tick(initial.world, 0);
+    expect(a.getState().month).toBe(0);
     expect(a.getState().world).toBe(initial.world);
     initial.configure("첫 정착지", "0");
     initial.toggle();
-    initial.tick(initial.world);
+    initial.tick(initial.world, 0);
+    expect(a.getState().month).toBe(0);
     expect(a.getState().world).toEqual(createWorld(0));
     const before = a.getState().world;
-    initial.tick(before);
-    initial.tick(before);
+    initial.tick(before, 0);
+    initial.tick(before, 0);
+    expect(a.getState().month).toBe(1);
+    for (let month = 1; month < 12; month++) initial.tick(before, month);
     expect(a.getState().world).toEqual(step(before));
     expect(b.getState().world).toEqual(createWorld(12345));
   });
