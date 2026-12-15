@@ -83,6 +83,7 @@ function Overview({ game }: { game: GameSession }) {
         <div className="age">
           <i />
           {CIVILIZATION_AGES.find((a) => a.id === world.age)?.label}
+          {game.others.length > 0 && <span> · {game.id === 0 ? "원본" : `분기 ${game.id}`}</span>}
         </div>
         <div className="name-line">
           <h1 title={world.name}>{world.name}</h1>
@@ -239,6 +240,16 @@ export function Game() {
           ))}
         </div>
         <div className="tools">
+          <button
+            type="button"
+            className="archive-link"
+            aria-label="평행세계"
+            title="평행세계"
+            onClick={() => open("branches")}
+          >
+            <Icon name="branch" />
+            <span>평행세계</span>
+          </button>
           <button
             type="button"
             className="archive-link"

@@ -1,6 +1,6 @@
 # 아키텍처
 
-## 현재 구현 (Phase 07)
+## 현재 구현 (Phase 08)
 
 브라우저와 터미널이 같은 TypeScript 엔진을 사용한다. 게임 화면의 Zustand 저장소가 명령을 전달하고 결과를 보관한다. 지도는 현재 세계를 읽어 Canvas 2D로 그린다. 3D/Worker/AI/백엔드는 아직 없다.
 
@@ -8,6 +8,7 @@
 app/about/page.tsx ──> components/PossibilityAtlas.tsx (정적 SVG)
 app/page.tsx ──> features/world/Game.tsx + Panel.tsx
                   ├── Archive.tsx (연대기, localStorage, JSON 파일)
+                  ├── Worlds.tsx (평행세계 목록, 두 세계 비교와 전환)
                   ├── session.ts (Zustand) ──> engine/index.ts
                   └── rendering/island.ts (Canvas 2D)
 
@@ -23,6 +24,7 @@ scripts/simulate.ts ──> engine/index.ts
                          ├── civilization.ts  특성·상태 정의, 만료·상충, 수치 보정
                          ├── simulation.ts  명령 검증과 고정 tick
                          ├── history.ts     한 해별 기록과 사건 직전 복원
+                         ├── branches.ts    분기, 부모 추적, 전환과 차이 계산
                          └── save.ts        저장 형식과 재현 검증
 
 tests/unit ──> 엔진 재현성, 입력 검증, 메타데이터, 플랫폼 독립 경계
@@ -89,7 +91,13 @@ UI / 화면별 Zustand
 
 저장 형식 1은 단일 세계를 담는다. 파일 안에서 `worldId`는 시드, `timelineId`는 `root`, `parent`와 `fork`는 null이다. 현재 세계에는 대기 중인 사건도 담는다. `decodeSave`는 파일·세계·규칙 버전과 한도를 검사하고 시드부터 이름 변경과 선택을 재실행한다. 입력의 기록과 현재 상태가 재계산 결과와 모두 일치할 때만 세션을 교체한다. 슬롯과 파일은 사용자가 저장할 때만 갱신한다. [결정 근거와 제약](adr/0007-history-saves.md)을 참고한다.
 
-Phase 08에서 독립적인 자식 타임라인과 부모 관계, 전환과 비교를 구현할 예정이다.
+## 평행세계
+
+`Branch`는 `Timeline`에 생성 순서 ID와 분기 정보를 붙인다. `Multiverse`는 활성 분기와 비활성 분기 목록을 가진다. 각 분기의 현재 상태는 한 곳에만 둔다. `fork`는 사건까지의 기록을 깊게 복사하고 원본을 비활성 목록에 보관한다. `checkout`은 활성 분기를 교체하고 새 세계 객체를 반환해 전환 전에 발행한 타이머와 선택을 무효화한다.
+
+`diff`는 두 세계의 최종 지표와 자원 차이, 공통·고유 특성을 계산한다. 각 세계 안에서 사건 ID로 결정·미개입을 연결한 다음 연도별로 비교한다. 같은 ID의 사건이라도 서로 다른 분기에서 다른 결정을 내릴 수 있다. 두 세계의 현재 연도가 다르면 화면에 그 차이를 알린다.
+
+저장 형식 2는 전체 분기 목록과 활성 ID를 담는다. 각 분기를 시드부터 재현하고 앞서 검증한 부모와 분기 사건까지의 공통 기록을 대조한다. 파일에 순환·누락·불일치가 있으면 어떤 분기도 교체하지 않는다. 단일 세계는 형식 1을 유지한다. [평행세계 설계](adr/0008-parallel-worlds.md)를 참고한다.
 
 ## AI 신뢰 경계
 

@@ -1,0 +1,265 @@
+.game .world-panel.parallel-panel {
+  width: min(94vw, 920px);
+}
+.game .fork-action {
+  background: #c99f5820;
+  border-color: #dcb47780;
+}
+.parallel {
+  display: grid;
+  grid-template-columns: minmax(180px, 29%) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  overflow-wrap: anywhere;
+}
+.parallel nav {
+  position: sticky;
+  top: 0;
+  min-width: 0;
+}
+.parallel ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.parallel nav ol {
+  max-height: 48dvh;
+  overflow: auto;
+  margin-bottom: 14px;
+  scrollbar-width: thin;
+  padding: 4px;
+}
+.comparison h3 {
+  font-size: 15px;
+  margin: 20px 0 10px;
+}
+.parallel nav h3 {
+  margin: 0 0 10px;
+}
+.parallel .lineage {
+  display: grid;
+  justify-content: stretch;
+  text-align: left;
+  border-left: 1px solid var(--rule);
+  width: 100%;
+  padding: 13px 12px;
+  gap: 5px;
+  color: var(--ink);
+  border-radius: 0 5px 5px 0;
+}
+.lineage span {
+  color: var(--brass);
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+.lineage b {
+  font-size: 11px;
+  border: 1px solid var(--rule);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: var(--ink);
+}
+.lineage small {
+  color: var(--muted);
+  line-height: 1.65;
+}
+.parallel .lineage:disabled {
+  cursor: default;
+  opacity: 1;
+  border-left: 2px solid var(--brass);
+  background: #e5c4880c;
+}
+.parallel .lineage[aria-pressed="true"],
+.parallel .lineage:enabled:hover {
+  background: #8dcac01c;
+  border-left: 2px solid #90c7bf;
+}
+.comparison {
+  border-left: 1px solid var(--rule);
+  padding-left: 25px;
+  min-width: 0;
+}
+.comparison-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.comparison-head strong {
+  font-size: 18px;
+}
+.comparison p {
+  margin: 6px 0 0;
+  font-size: 13px;
+}
+.comparison small {
+  display: block;
+  font-size: 12px;
+  color: var(--brass);
+  margin-bottom: 4px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.pair > div {
+  border-left: 2px solid var(--brass);
+  padding: 0 10px;
+  line-height: 1.6;
+  font-size: 13px;
+}
+.pair > div + div {
+  border-color: #90c7bf;
+}
+.pair span {
+  display: block;
+  color: #c2cfca;
+}
+.comparison-head strong span {
+  color: var(--brass);
+  margin: 0 5px;
+}
+.lineage[aria-pressed="true"] span {
+  color: #a1dace;
+}
+.pair.identities > div {
+  background: #e5c4880e;
+  padding-block: 9px;
+}
+.pair.identities > div + div {
+  background: #84bbae10;
+}
+.identities strong {
+  font-size: 16px;
+}
+.comparison .time-gap {
+  font-size: 12px;
+  color: var(--muted);
+}
+.contrasts li {
+  margin-bottom: 14px;
+}
+.contrasts small {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 8px 0;
+}
+.pair > div + div small {
+  color: #a1dace;
+}
+.contrasts small::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--rule);
+}
+.comparison .more-diff {
+  font-size: 13px;
+  color: var(--brass);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: right;
+}
+.comparison th,
+.comparison td {
+  font-weight: 400;
+  padding: 7px 4px;
+  position: relative;
+  vertical-align: middle;
+}
+.comparison th:first-child {
+  text-align: left;
+  width: 25%;
+}
+.comparison tr {
+  border-bottom: 1px solid #ebdbad14;
+}
+.comparison thead {
+  color: var(--muted);
+}
+.comparison tbody + tbody {
+  border-top: 1px solid var(--rule);
+}
+.comparison td i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--brass);
+}
+.comparison td + td i {
+  background: #90c7bf;
+}
+.comparison .same {
+  color: var(--muted);
+}
+@media (min-width: 1101px) and (max-width: 1350px) {
+  .game .stock {
+    gap: 18px;
+  }
+}
+@media (max-width: 1210px) {
+  .game .archive-link span {
+    display: none;
+  }
+  .game .tools {
+    gap: 12px;
+  }
+}
+@media (max-width: 740px) {
+  .parallel {
+    display: block;
+  }
+  .parallel nav {
+    position: static;
+  }
+  .parallel nav ol {
+    max-height: 185px;
+  }
+  .parallel .lineage {
+    padding: 8px;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+  }
+  .lineage small {
+    grid-column: 1 / -1;
+  }
+  .parallel .comparison {
+    padding: 18px 0 0;
+    margin-top: 18px;
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+  }
+  .comparison-head strong {
+    font-size: 16px;
+  }
+  .pair {
+    gap: 8px;
+  }
+  .pair > div {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 450px) {
+  .game .insignia span {
+    display: none;
+  }
+  .game .tools {
+    gap: 10px;
+  }
+  .comparison th,
+  .comparison td {
+    padding-inline: 2px;
+  }
+}

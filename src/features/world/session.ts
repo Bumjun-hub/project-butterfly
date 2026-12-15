@@ -2,9 +2,12 @@ import { createStore } from "zustand/vanilla";
 import {
   beginning,
   record,
-  rewind,
+  root,
+  checkout,
+  fork,
+  restoreBranch,
+  type Multiverse,
   decodeSave,
-  type Timeline,
   type RecordEntry,
   type WorldState,
 } from "@/engine";
@@ -21,8 +24,9 @@ type Panel =
   | "result"
   | "stats"
   | "history"
+  | "branches"
   | "storage";
-export type GameSession = Timeline & {
+export type GameSession = Multiverse & {
   panel: Panel | null;
   speed: Speed;
   running: boolean;
@@ -38,13 +42,15 @@ export type GameSession = Timeline & {
   choose: (expected: WorldState, eventId: string, choiceId: string) => void;
   configure: (name: string, seed?: string) => void;
   restore: (eventId: string) => void;
+  fork: (eventId: string) => void;
+  checkout: (id: number) => void;
   load: (text: string) => string | null;
 };
 
 // One store per mounted game. Only engine commands change an existing world.
 export function createSession() {
   return createStore<GameSession>()((set, get) => {
-    function replace(timeline: Timeline) {
+    function replace(timeline: Multiverse) {
       set({
         ...timeline,
         running: false,
@@ -83,16 +89,26 @@ export function createSession() {
       });
     }
     return {
-      ...beginning(12345),
+      ...root(beginning(12345)),
+      fork: (eventId) => {
+        const next = fork(get(), eventId);
+        if (!next) return set({ error: "분기할 사건을 찾을 수 없어요." });
+        replace(next);
+      },
+      checkout: (id) => {
+        const next = checkout(get(), id);
+        if (!next) return set({ error: "전환할 세계를 찾을 수 없어요." });
+        replace(next);
+      },
       restore: (eventId) => {
-        const restored = rewind(get().history, eventId);
+        const restored = restoreBranch(get(), eventId);
         if (!restored) return set({ error: "이 사건은 복원할 수 없어요." });
-        replace(restored);
+        replace({ ...get(), ...restored });
       },
       load: (text) => {
         const parsed = decodeSave(text);
         if (!parsed.ok) return parsed.error;
-        replace(parsed.timeline);
+        replace("others" in parsed.timeline ? parsed.timeline : root(parsed.timeline));
         return null;
       },
       panel: null,
@@ -146,7 +162,9 @@ export function createSession() {
           panel: null,
           running: false,
           error: null,
-          ...(seed === undefined ? {} : { year: null, decision: null }),
+          ...(seed === undefined
+            ? {}
+            : { year: null, decision: null, id: 0, forkPoint: null, others: [] }),
         });
       },
     };

@@ -100,7 +100,7 @@ export default function AboutPage() {
                 ))}
               </ol>
               <p className="planned-note">
-                연대기에서 과거 사건으로 돌아갈 수 있습니다. 평행세계 비교는 준비 중입니다.
+                연대기에서 평행세계를 만들고 두 세계의 선택과 결과를 비교할 수 있습니다.
               </p>
             </div>
           </section>
@@ -119,7 +119,7 @@ export default function AboutPage() {
               연대기에서 지난 선택을 돌아보고, 브라우저나 파일에 세계를 저장할 수 있습니다.
             </p>
             <span className="development-status">
-              <span className="status-dot" /> PHASE 07 · 연대기와 저장
+              <span className="status-dot" /> PHASE 08 · 평행세계
             </span>
           </section>
         </main>

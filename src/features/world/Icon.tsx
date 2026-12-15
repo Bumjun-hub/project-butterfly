@@ -1,4 +1,6 @@
 const marks = {
+  branch:
+    "M6 15V8m0 7c0-5 12-1 12-8M9 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
   history: "M3 4v6h6M3 10a9 9 0 1 1 1.8 8M12 7v6l4 2",
   save: "M4 3h12l5 5v13H3V3zM7 3v6h9V3M7 21v-7h10v7",
   population:

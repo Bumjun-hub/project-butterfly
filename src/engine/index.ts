@@ -1,5 +1,16 @@
 export { createWorld, RULES_VERSION, SCHEMA_VERSION, type WorldState } from "./world";
 export { beginning, record, rewind, type Timeline, type RecordEntry } from "./history";
+export {
+  root,
+  branches,
+  checkout,
+  fork,
+  diff,
+  earliestRewind,
+  restoreBranch,
+  type Multiverse,
+  type Branch,
+} from "./branches";
 export { decodeSave, encodeSave, MAX_SAVE_BYTES } from "./save";
 export type { AnnualBalance } from "./resources";
 export { describeCivilization, type TraitId, type EffectId } from "./civilization";

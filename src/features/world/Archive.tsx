@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { encodeSave, MAX_SAVE_BYTES, type RecordEntry } from "@/engine";
+import { earliestRewind, encodeSave, MAX_SAVE_BYTES, type RecordEntry } from "@/engine";
 import { CIVILIZATION_AGES } from "@/engine/catalog";
 import { EFFECTS } from "@/engine/civilization";
 import { Outcome } from "./Outcome";
@@ -11,10 +11,12 @@ type Action = Extract<RecordEntry, { kind: "skip" | "choice" }>;
 function Entry({
   entry,
   actions,
+  boundary,
   game,
 }: {
   entry: RecordEntry;
   actions: Map<string, Action>;
+  boundary: number;
   game: GameSession;
 }) {
   const [confirm, setConfirm] = useState(false);
@@ -67,7 +69,19 @@ function Entry({
           ) : (
             <p className="chosen">{outcome ? "개입하지 않음" : "결정 대기 중"}</p>
           )}
-          {outcome ? (
+          {!confirm && (
+            <button
+              className="archive-action fork-action"
+              type="button"
+              onClick={() => game.fork(entry.eventId)}
+            >
+              <Icon name="branch" size={16} />
+              평행세계 만들기
+            </button>
+          )}
+          {outcome && entry.tick < boundary ? (
+            <p>기존 분기점 보존을 위해 새 평행세계에서만 돌아갈 수 있어요.</p>
+          ) : outcome ? (
             confirm ? (
               <div className="rewind-note">
                 <p>
@@ -106,6 +120,7 @@ function Entry({
 
 export function History({ game }: { game: GameSession }) {
   const [limit, setLimit] = useState(12);
+  const boundary = earliestRewind(game);
   const actions = new Map<string, Action>();
   const records: RecordEntry[] = [];
   for (const entry of game.history) {
@@ -118,6 +133,11 @@ export function History({ game }: { game: GameSession }) {
       <p>
         {game.world.name} · 사건 {actions.size + (game.world.pendingEvent ? 1 : 0)}건
       </p>
+      {game.others.length > 0 && (
+        <button type="button" className="subtle" onClick={() => game.open("branches")}>
+          평행세계 비교 및 전환 <Icon name="arrow" size={15} />
+        </button>
+      )}
       <ol>
         {records
           .slice(-limit)
@@ -127,7 +147,7 @@ export function History({ game }: { game: GameSession }) {
               key={`${entry.revision}-${entry.kind}${entry.kind === "effect" ? entry.effect : ""}`}
             >
               <div className="year-label">{entry.tick}년</div>
-              <Entry entry={entry} actions={actions} game={game} />
+              <Entry entry={entry} actions={actions} boundary={boundary} game={game} />
             </li>
           ))}
       </ol>
@@ -156,14 +176,16 @@ function readSlots() {
 function preview(text: string) {
   try {
     const data = JSON.parse(text);
-    const world = data?.world;
+    const multiple = Array.isArray(data?.branches);
+    const world = multiple ? data.branches[data.activeId]?.world : data?.world;
     if (
       typeof world?.name === "string" &&
       world.name.length <= 80 &&
       Number.isSafeInteger(world.tick) &&
       Number.isSafeInteger(world.seed)
     ) {
-      return `${world.name} · ${world.tick}년 · 시드 ${world.seed}`;
+      const summary = `${world.name} · ${world.tick}년 · 시드 ${world.seed}`;
+      return multiple ? `${summary} · 세계 ${data.branches.length}개` : summary;
     }
   } catch {
     /* Full validation runs on load. */
@@ -244,6 +266,9 @@ export function Storage({ game }: { game: GameSession }) {
       <p>
         현재 세계 · {game.world.name} · 시드 {game.world.seed}
       </p>
+      {game.others.length > 0 && (
+        <p>모든 세계 {game.others.length + 1}개와 현재 위치를 함께 저장해요.</p>
+      )}
       {error && <p role="alert">{error}</p>}
       {notice && (
         <p role="status" className="positive">
@@ -259,7 +284,7 @@ export function Storage({ game }: { game: GameSession }) {
           </h3>
           <p>
             {request.kind === "load"
-              ? "불러오면 저장하지 않은 현재 진행 상황이 사라져요."
+              ? "불러오면 저장하지 않은 모든 평행세계가 사라져요."
               : "이 슬롯의 이전 기록이 현재 세계로 교체돼요."}
           </p>
           <button type="button" className="primary" onClick={confirm}>

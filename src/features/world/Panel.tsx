@@ -5,9 +5,11 @@ import { CORE_STATS } from "@/engine/catalog";
 import { Changes, label, Outcome } from "./Outcome";
 import { Icon } from "./Icon";
 import { History, Storage } from "./Archive";
+import { Worlds } from "./Worlds";
 import type { GameSession } from "./session";
 
 const headings = {
+  branches: "평행세계",
   history: "문명 연대기",
   storage: "저장 및 불러오기",
   create: "새 세계 만들기",
@@ -53,7 +55,9 @@ function Configure({ game }: { game: GameSession }) {
               <Icon name="dice" size={24} />
             </button>
           </div>
-          <p>새 세계를 만들면 저장하지 않은 진행 상황은 사라져요. 저장한 세계는 그대로 남아요.</p>
+          <p>
+            새 세계를 만들면 저장하지 않은 모든 평행세계가 사라져요. 저장한 세계는 그대로 남아요.
+          </p>
         </>
       )}
       <button type="submit" className="primary">
@@ -139,6 +143,8 @@ function Ledger({ game }: { game: GameSession }) {
 function Contents({ game }: { game: GameSession }) {
   const { decision, world } = game;
   switch (game.panel) {
+    case "branches":
+      return <Worlds game={game} />;
     case "storage":
       return <Storage game={game} />;
     case "history":
@@ -186,10 +192,16 @@ function Contents({ game }: { game: GameSession }) {
             식량을 비축하고 기술과 경제, 안정, 인구와 재정을 함께 키우세요. 조건을 갖춘 세계는 농경
             시대를 거쳐 도시 시대로 발전해요.
           </p>
+          <h3>평행세계</h3>
+          <p>
+            연대기의 사건에서 ‘평행세계 만들기’를 누르면 원본을 남긴 채 같은 사건을 다시 만나요.
+            평행세계 메뉴에서 두 세계를 비교하고 전환할 수 있어요. 현재 세계에서만 시간이 흘러요.
+          </p>
           <h3>저장 안내</h3>
           <p>
             상단의 저장 메뉴에서 이 브라우저에 저장하거나 JSON 파일을 내려받으세요. 자동 저장은 되지
-            않아요. 연대기에서 사건을 다시 선택하면 이후 기록이 사라지니 먼저 저장해 두세요.
+            않아요. 모든 평행세계를 함께 저장해요. ‘사건으로 돌아가기’로 복원하면 현재 세계의 이후
+            기록이 사라져요.
           </p>
           <Link target="_blank" rel="noopener noreferrer" href="/about">
             프로젝트 소개 열기 ↗
@@ -264,7 +276,9 @@ export function Panel({ game }: { game: GameSession }) {
   const year = panel === "result" ? game.decision?.year : world.tick;
   return (
     <dialog
-      className="world-panel"
+      className={
+        panel === "branches" && game.others.length ? "world-panel parallel-panel" : "world-panel"
+      }
       ref={dialog}
       aria-labelledby="panel-title"
       onCancel={(e) => {
@@ -275,7 +289,10 @@ export function Panel({ game }: { game: GameSession }) {
       <div className="panel-head">
         <div className="age">
           <i />
-          {year}년 · {headings[panel]}
+          {game.others.length > 0 &&
+            panel !== "branches" &&
+            (game.id === 0 ? "원본 · " : `분기 ${game.id} · `)}
+          {year}년 · {panel === "branches" ? `세계 ${game.others.length + 1}개` : headings[panel]}
         </div>
         <button type="button" aria-label="닫기" onClick={() => game.open(null)}>
           <Icon name="close" />
