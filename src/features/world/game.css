@@ -252,6 +252,27 @@
   font-size: 12px;
   margin: 4px 0;
 }
+.village-motion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-left: 6px;
+  color: #c6d1cb;
+  font-size: 12px;
+}
+.watch-panel fieldset ~ .village-motion {
+  border-top: 1px solid var(--rule);
+  margin-top: 4px;
+  padding-top: 4px;
+}
+.village-motion button {
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: #d8ac5f1a;
+  color: var(--brass);
+  gap: 5px;
+}
 .zoom {
   position: absolute;
   bottom: 12px;

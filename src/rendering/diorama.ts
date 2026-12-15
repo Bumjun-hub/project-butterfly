@@ -111,6 +111,7 @@ export interface View {
   angle: number;
   dragging: boolean;
   live: boolean;
+  motion: "normal" | "reduced" | "enabled";
   blocked: boolean;
   generation: number;
   tick: number;
@@ -132,7 +133,6 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
   renderer.shadowMap.autoUpdate = false;
   const model = createIslandScene();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
-  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let target = first,
     angle = first.angle,
     zoom = first.zoom,
@@ -144,7 +144,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     month = 0,
     tick = 0,
     burst = 0;
-  let reduced = motion.matches;
+  let reduced = first.motion === "reduced";
   let lastFrame = 0;
   let centerX = 0,
     centerZ = 0,
@@ -155,23 +155,23 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
   function draw(time: number) {
     frame = 0;
     if (!width || !height || document.hidden) return;
-    const reset =
-      generation !== target.generation || target.tick < tick || reduced !== motion.matches;
-    reduced = motion.matches;
+    const reset = generation !== target.generation || target.tick < tick;
+    const freeze = !reduced && target.motion === "reduced";
+    reduced = target.motion === "reduced";
     if (reset || target.live || target.blocked) burst = 0;
     else if (target.month !== month) burst = 1.25;
     else if (target.tick > tick) burst = 1.25;
-    if (reset || target.month !== month) model.season(target.month, reset || reduced);
+    if (reset || freeze || target.month !== month) model.season(target.month, reset || reduced);
     month = target.month;
     generation = target.generation;
     tick = target.tick;
-    if (reset || target.plan !== lastPlan) {
+    if (reset || (freeze && model.building) || target.plan !== lastPlan) {
       const canopyChanged = lastPlan?.canopy !== target.plan.canopy;
       if (model.sync(target.plan, !reset && !reduced) || canopyChanged)
         renderer.shadowMap.needsUpdate = true;
       lastPlan = target.plan;
     }
-    const snap = target.dragging || motion.matches;
+    const snap = target.dragging || target.motion !== "normal";
     const elapsed = lastFrame ? Math.max(0, time - lastFrame) : 16;
     const delta = Math.min(elapsed, 40) / 1000;
     const moving = !reduced && !target.blocked && (target.live || burst > 0 || model.building);
@@ -249,7 +249,6 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     request();
   }
   document.addEventListener("visibilitychange", visibility);
-  motion.addEventListener("change", request);
   function resize() {
     if (width === canvas.clientWidth && height === canvas.clientHeight) return;
     width = canvas.clientWidth;
@@ -277,7 +276,6 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     dispose() {
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", visibility);
-      motion.removeEventListener("change", request);
       observer.disconnect();
       model.dispose();
       renderer.dispose();

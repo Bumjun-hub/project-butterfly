@@ -1,5 +1,13 @@
 # 실행 검증 기록
 
+## Phase 10 이후 동작 줄이기와 마을 움직임
+
+2026-12-15 Windows PowerShell에서 검증했다.
+
+- `npm run check` 종료 코드 0. Biome 98개 파일, 전체 및 엔진 타입 검사, Vitest 12개 파일 105개 테스트, Next.js 빌드, 프로덕션 Chromium 38개 통과.
+- 개발 서버에서 임시 Playwright 검사로 Chromium 1920×912, 시드 12345, 2년 1월, 인구 104명, 1배속과 마을 관찰을 재현했다. 동작 줄이기를 적용하면 달력이 바뀌어도 다리 위 두 주민의 위치가 그대로였다. 수정 후 2월에 ‘움직임 켜기’를 누르고 4월과 6월에 다리 주변을 촬영해 주민들이 이동한 모습을 확인했다.
+- `node_modules/.bin/playwright.cmd test --config playwright.active.config.ts tests/e2e/life.spec.ts tests/e2e/month.spec.ts --trace off`로 개발 서버에서 Chromium 1280×720과 390×844의 관련 검사 8개 통과. 농부 활동 변화, 관찰 중 날짜 유지, 움직임 끄기와 기기 설정 변경을 확인했다. 임시 검사와 설정은 제거했다.
+
 ## Phase 10 이후 기본 월 단위 진행
 
 2026-12-15 Windows PowerShell에서 검증했다.

@@ -26,6 +26,15 @@ function Island({ game }: { game: GameSession }) {
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; start: number; id: number } | null>(null);
   const [flat, setFlat] = useState(false);
+  const [motion, setMotion] = useState<View["motion"]>("reduced");
+  useEffect(() => {
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setMotion(preference.matches ? "reduced" : "normal");
+    sync();
+    preference.addEventListener("change", sync);
+    return () => preference.removeEventListener("change", sync);
+  }, []);
+  const showMotion = motion !== "normal" && (watching || running);
   const renderer = useRef<ReturnType<typeof mountIsland>>(null);
   const current = useMemo<View>(
     () => ({
@@ -37,6 +46,7 @@ function Island({ game }: { game: GameSession }) {
       angle,
       dragging,
       live: running || watching,
+      motion,
       blocked: panel !== null,
       generation: mapGeneration,
       tick: world.tick,
@@ -51,6 +61,7 @@ function Island({ game }: { game: GameSession }) {
       dragging,
       running,
       watching,
+      motion,
       panel,
       mapGeneration,
     ],
@@ -167,26 +178,42 @@ function Island({ game }: { game: GameSession }) {
           {watching ? "관찰 종료" : "마을 관찰"}
         </button>
       )}
-      {!flat && watching && plan.village.homes > 0 && (
+      {!flat && (watching || showMotion) && plan.village.homes > 0 && (
         <div className="watch-panel">
-          <fieldset aria-label="주민 따라가기">
-            <button type="button" aria-pressed={focus === null} onClick={() => select(null)}>
-              전체
-            </button>
-            {occupations
-              .filter((o) => o.id < plan.village.homes)
-              .map((o) => (
-                <button
-                  key={o.id}
-                  type="button"
-                  aria-pressed={focus === o.id}
-                  onClick={() => select(o.id)}
-                >
-                  {o.name}
-                </button>
-              ))}
-          </fieldset>
-          <span>{focus === null ? "주민을 고르면 카메라가 따라가요" : task}</span>
+          {watching && (
+            <fieldset aria-label="주민 따라가기">
+              <button type="button" aria-pressed={focus === null} onClick={() => select(null)}>
+                전체
+              </button>
+              {occupations
+                .filter((o) => o.id < plan.village.homes)
+                .map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    aria-pressed={focus === o.id}
+                    onClick={() => select(o.id)}
+                  >
+                    {o.name}
+                  </button>
+                ))}
+            </fieldset>
+          )}
+          {watching && motion !== "reduced" && (
+            <span>{focus === null ? "주민을 고르면 카메라가 따라가요" : task}</span>
+          )}
+          {showMotion && (
+            <div className="village-motion">
+              {motion === "reduced" ? "동작 줄이기 적용 중" : "마을 움직임 재생 중"}
+              <button
+                type="button"
+                onClick={() => setMotion(motion === "reduced" ? "enabled" : "reduced")}
+              >
+                <Icon name={motion === "reduced" ? "play" : "pause"} size={12} />
+                {motion === "reduced" ? "움직임 켜기" : "움직임 끄기"}
+              </button>
+            </div>
+          )}
         </div>
       )}
       <div className="zoom">
