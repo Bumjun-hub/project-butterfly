@@ -1,5 +1,6 @@
 export { createWorld, RULES_VERSION, SCHEMA_VERSION, type WorldState } from "./world";
 export type { AnnualBalance } from "./resources";
+export { getPendingEvent, type Resolution } from "./events";
 export {
   COMMAND_VERSION,
   type CommandError,

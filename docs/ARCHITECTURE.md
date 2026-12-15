@@ -1,6 +1,6 @@
 # 아키텍처
 
-## 현재 구현 (Phase 03)
+## 현재 구현 (Phase 04)
 
 Next.js 소개 화면은 정적인 설계 메타데이터만 읽는다. 세계의 생성과 진행은 React 없이 순수 TypeScript로 실행한다. Node 실행기는 입력을 해석하고 세계 상태를 JSON으로 출력한다. Zustand/3D/Worker/AI/백엔드는 아직 없다.
 
@@ -14,6 +14,9 @@ scripts/simulate.ts ──> engine/index.ts
                          ├── rules.ts       수치 설정, 시대별 한도와 승급 조건
                          ├── resources.ts   식량·인구·재정과 연간 결산
                          ├── stats.ts       연초 스탯과 수지에 따른 6개 스탯 갱신
+                         ├── event-catalog.ts  사건 조건과 선택지 정의
+                         ├── events.ts      발생·만료·미리보기와 선택 검증
+                         ├── actions.ts     행동별 비용과 효과, 복합 행동 계산
                          └── simulation.ts  명령 검증과 고정 tick
 
 tests/unit ──> 엔진 재현성, 입력 검증, 메타데이터, 플랫폼 독립 경계
@@ -26,7 +29,9 @@ tests/e2e  ──> 실제 Next 서버 / Chromium
 
 매년 `nextTick`이 날씨를 한 번 뽑아 자원과 스탯 양쪽에 전달한다. `settleResources`는 연초 인구·영토·스탯으로 수확과 소비, 인구 증감, 세입과 지출을 정산한다. `updateStats`는 같은 연초 스탯과 결산을 읽고 6개 스탯을 동시에 갱신한다. `nextAge`는 연말 상태로 승급을 판정한다. 다음 해에 새 시대의 기반 시설이 적용된다.
 
-`executeCommand`의 성공 결과는 세계와 마지막 해의 `AnnualBalance`를 분리한다. 결산은 다음 해의 계산에 필요하지 않아 세계에 누적하지 않는다. 규칙은 버전 2, 세계 구조와 명령 형식은 버전 1이다. [결정 근거](adr/0003-annual-settlement.md)와 [수식](GAME_RULES.md)을 참고한다.
+`scheduleEvent`는 승급 판정 후 연말 사건을 최대 하나 선택한다. `getPendingEvent`는 실행 가능한 선택지의 예상 효과를 계산한다. `CHOOSE`는 발생 ID를 확인한 뒤 같은 실행기로 선택을 재검증한다. 성공 시에만 계산한 스탯과 자원을 적용한다.
+
+`executeCommand`는 세계와 별도로 진행 시 마지막 해의 `AnnualBalance`, 선택 시 `Resolution`을 반환한다. 세계에 결산과 선택 이력을 누적하지 않는다. 규칙은 버전 3, 세계 구조는 버전 2, 명령은 버전 1이다. [연간 결산](adr/0003-annual-settlement.md), [사건 처리](adr/0004-year-end-events.md), [수식](GAME_RULES.md)을 참고한다.
 
 ## 엔진의 책임과 확장 계획
 
@@ -62,11 +67,11 @@ UI / 추후 Zustand
 
 ## 현재 WorldState와 결정성
 
-`WorldState`는 형식·규칙 버전, 시드, 난수 상태, tick, revision, 이름, 시대, 6개 스탯, 4개 자원, 날씨를 담는다. 함수나 시계, 전역 난수 상태가 없다. `createWorld`와 명령 성공 결과는 각각 독립된 스탯·자원 객체를 갖는다.
+`WorldState`는 형식·규칙 버전, 시드, 날씨와 사건의 난수 상태, tick, revision, 이름, 시대, 6개 스탯, 4개 자원, 날씨, 대기 사건 ID와 사건별 마지막 발생 연도를 담는다. 함수나 시계, 전역 난수 상태가 없다. 생성과 명령 성공 시 스탯·자원·발생 연도 객체를 각각 분리한다.
 
 `step`은 현재 revision에서 1틱을 진행한다. `executeCommand`는 버전과 상태, 명령의 예상 revision과 입력 범위를 검사한 뒤 동일한 전이를 요청한 횟수만큼 적용한다. 실패 결과에는 오류 코드만 담긴다. 이름 변경은 revision만 한 번 올리고 시간과 난수를 보존한다. 이 설계는 한 세계에 전달된 명령의 순서를 검사한다. 여러 세계의 식별과 Worker 응답 구분은 후속 작업이다.
 
-같은 상태에서 시작하면 100틱을 한 번에 실행하거나 10틱씩 열 번 실행해도 같은 결과가 나온다. 규칙 버전과 난수 소비 순서는 [ADR 0002](adr/0002-deterministic-ticks.md)에 기록했다. 이벤트 정렬, 효과 적용 순서, ID 생성, 반올림도 추후 같은 결정성 계약을 따라야 한다.
+같은 상태에서 중간 개입 없이 100틱을 한 번에 실행하거나 10틱씩 열 번 실행해도 같은 결과가 나온다. 선택을 포함할 때는 선택 연도와 명령 순서도 같아야 한다. [기본 난수 규칙](adr/0002-deterministic-ticks.md)에 [사건 전용 난수열](adr/0004-year-end-events.md)을 추가했다.
 
 ## 저장과 분기 계획
 

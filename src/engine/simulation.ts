@@ -1,4 +1,5 @@
 import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "./catalog";
+import { type Resolution, resolveChoice, scheduleEvent, validEvents } from "./events";
 import { isUint32 } from "./random";
 import { type AnnualBalance, settleResources } from "./resources";
 import { LIMITS, nextAge } from "./rules";
@@ -15,6 +16,7 @@ export type WorldCommand = {
 } & (
   | { readonly type: "ADVANCE"; readonly ticks: number }
   | { readonly type: "RENAME_WORLD"; readonly name: string }
+  | { readonly type: "CHOOSE"; readonly eventId: string; readonly choiceId: string }
 );
 
 export type CommandError =
@@ -23,12 +25,19 @@ export type CommandError =
   | "UNSUPPORTED_VERSION"
   | "INVALID_COMMAND"
   | "STALE_REVISION"
+  | "STALE_EVENT"
+  | "INVALID_CHOICE"
   | "INVALID_TICKS"
   | "INVALID_NAME"
   | "COUNTER_OVERFLOW";
 
 export type CommandResult =
-  | { readonly ok: true; readonly world: WorldState; readonly lastYear: AnnualBalance | null }
+  | {
+      readonly ok: true;
+      readonly world: WorldState;
+      readonly lastYear: AnnualBalance | null;
+      readonly resolution: Resolution | null;
+    }
   | { readonly ok: false; readonly error: CommandError };
 
 function validName(name: string): boolean {
@@ -61,7 +70,8 @@ function validState(world: WorldState): boolean {
     RESOURCES.every(({ id }) => {
       const value = world.resources?.[id];
       return Number.isSafeInteger(value) && value >= 0 && value <= LIMITS[id];
-    })
+    }) &&
+    validEvents(world)
   );
 }
 
@@ -79,7 +89,7 @@ function nextTick(world: WorldState) {
     revision: world.revision + 1,
     age: nextAge(world.age, stats, resources),
   };
-  return { next, balance };
+  return { next: { ...next, ...scheduleEvent(next) }, balance };
 }
 
 export function executeCommand(world: WorldState, command: WorldCommand): CommandResult {
@@ -113,6 +123,17 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
       }
       break;
     }
+    case "CHOOSE": {
+      if (typeof command.eventId !== "string" || typeof command.choiceId !== "string") {
+        return { ok: false, error: "INVALID_COMMAND" };
+      }
+      if (!Number.isSafeInteger(world.revision + 1)) {
+        return { ok: false, error: "COUNTER_OVERFLOW" };
+      }
+      const choice = resolveChoice(world, command.eventId, command.choiceId);
+      if (!choice.ok) return choice;
+      return { ...choice, lastYear: null };
+    }
     case "RENAME_WORLD": {
       const name = typeof command.name === "string" ? command.name.trim() : "";
       if (!validName(name) || name === world.name) return { ok: false, error: "INVALID_NAME" };
@@ -125,6 +146,7 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
         revision: world.revision + 1,
         stats: { ...world.stats },
         resources: { ...world.resources },
+        lastEventTicks: { ...world.lastEventTicks },
       };
       break;
     }
@@ -132,7 +154,7 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
       return { ok: false, error: "INVALID_COMMAND" };
   }
 
-  return { ok: true, world: next, lastYear };
+  return { ok: true, world: next, lastYear, resolution: null };
 }
 
 /** Advance exactly one tick without an external command. */

@@ -1,14 +1,18 @@
 import type { CivilizationAgeId, CoreStatId, ResourceId } from "./catalog";
+import type { EventId } from "./event-catalog";
 import { draw, isUint32 } from "./random";
 
-export const SCHEMA_VERSION = 1;
-export const RULES_VERSION = 2;
+export const SCHEMA_VERSION = 2;
+export const RULES_VERSION = 3;
 
 export interface WorldState {
   readonly schemaVersion: typeof SCHEMA_VERSION;
   readonly rulesVersion: typeof RULES_VERSION;
   readonly seed: number;
   readonly rngState: number;
+  readonly eventRngState: number;
+  readonly pendingEvent: EventId | null;
+  readonly lastEventTicks: Readonly<Partial<Record<EventId, number>>>;
   readonly tick: number;
   readonly revision: number;
   readonly name: string;
@@ -42,6 +46,9 @@ export function createWorld(seed: number): WorldState {
     rulesVersion: RULES_VERSION,
     seed: seed >>> 0,
     ...sampleWeather(stock.state),
+    eventRngState: (seed ^ 0x9e3779b9) >>> 0,
+    pendingEvent: null,
+    lastEventTicks: {},
     tick: 0,
     revision: 0,
     name: SETTLEMENT.name,

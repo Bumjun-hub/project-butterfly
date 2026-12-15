@@ -1,29 +1,52 @@
-import { type AnnualBalance, COMMAND_VERSION, createWorld, executeCommand } from "../src/engine";
+import {
+  type AnnualBalance,
+  COMMAND_VERSION,
+  createWorld,
+  executeCommand,
+  getPendingEvent,
+  MAX_TICKS_PER_COMMAND,
+  type Resolution,
+  type WorldCommand,
+} from "../src/engine";
 
 function simulate(args: string[]) {
   const report = args[0] === "--report";
   const inputs = report ? args.slice(1) : args;
   const [seed, ...batches] = inputs;
-  if (!seed || batches.length === 0 || inputs.some((arg) => !/^\d+$/.test(arg))) {
+  if (!seed || !/^\d+$/.test(seed) || batches.length === 0) {
     throw new Error(
-      "사용법은 npm run simulate -- [--report] <시드> <틱 수> [추가 틱 수 ...] 입니다.",
+      "사용법은 npm.cmd run simulate -- [--report] <시드> <틱 수 | next> [사건ID=선택ID | 틱 수 | next ...] 입니다.",
     );
   }
 
   let world = createWorld(Number(seed));
   let lastYear: AnnualBalance | null = null;
-  for (const ticks of batches) {
-    const result = executeCommand(world, {
-      version: COMMAND_VERSION,
-      expectedRevision: world.revision,
-      type: "ADVANCE",
-      ticks: Number(ticks),
-    });
+  const resolutions: Resolution[] = [];
+  function run(command: WorldCommand) {
+    const result = executeCommand(world, command);
     if (!result.ok) throw new Error(result.error);
     world = result.world;
-    lastYear = result.lastYear;
+    if (result.lastYear) lastYear = result.lastYear;
+    if (result.resolution) resolutions.push(result.resolution);
   }
-  return report ? { world, lastYear } : world;
+  const base = () => ({ version: COMMAND_VERSION, expectedRevision: world.revision }) as const;
+  for (const input of batches) {
+    if (input === "next") {
+      for (let year = 0; year < MAX_TICKS_PER_COMMAND; year++) {
+        run({ ...base(), type: "ADVANCE", ticks: 1 });
+        if (world.pendingEvent) break;
+      }
+      if (!world.pendingEvent) throw new Error("10,000년 안에 발생한 사건이 없습니다.");
+    } else if (/^\d+$/.test(input)) {
+      run({ ...base(), type: "ADVANCE", ticks: Number(input) });
+    } else {
+      const [eventId, choiceId, ...extra] = input.split("=");
+      if (!eventId || !choiceId || extra.length)
+        throw new Error("틱 수, next 또는 사건ID=선택ID를 입력하세요.");
+      run({ ...base(), type: "CHOOSE", eventId, choiceId });
+    }
+  }
+  return report ? { world, lastYear, pending: getPendingEvent(world), resolutions } : world;
 }
 
 try {

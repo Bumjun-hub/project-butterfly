@@ -5,7 +5,7 @@
 
 선택이 문명의 인과관계에 영향을 주고, 과거의 갈림길에서 평행세계를 만드는 PC 웹 문명 시뮬레이션을 개발합니다.
 
-**Phase 03까지 구현했습니다.** 터미널에서 시드로 정착지를 만들면 해마다 수확량·인구·재정과 6개 스탯이 바뀝니다. 조건이 맞으면 농경 시대와 도시 시대로 발전합니다. 브라우저는 아직 소개 화면입니다.
+**Phase 04까지 구현했습니다.** 터미널에서 정착지를 만들고 풍작, 가뭄, 주민 갈등, 장터 청원, 영토 확장에 대응할 수 있습니다. 같은 시드에서 선택을 바꿔 결과를 비교해 보세요. 브라우저는 아직 소개 화면입니다.
 
 ## 시작하기
 
@@ -20,7 +20,36 @@ npm run dev
 
 [http://localhost:3000](http://localhost:3000)에서 확인합니다. Windows/macOS/Linux 공통 npm 명령입니다. 서버 종료는 `Ctrl+C`입니다.
 
-## 화면 없이 세계 실행하기
+## 터미널에서 사건 선택하기
+
+`npm ci` 이후 PowerShell에서 실행합니다. macOS와 Linux에서는 `npm.cmd`를 `npm`으로 바꾸세요.
+
+```powershell
+npm.cmd run simulate -- --report 0 next
+npm.cmd run simulate -- --report 0 next 0-2-harvest=study
+```
+
+첫 명령은 시드 0의 첫 사건인 2년째 풍작에서 멈춥니다. `pending`에서 사건 ID, 선택지별 비용, 예상 변화 방향과 위험을 확인하세요. 두 번째 명령은 같은 세계를 다시 생성해 곡식 판매와 농법 연구를 실행합니다. `resolutions`에서 식량 −30, 재정 −8, 기술 +3을 확인할 수 있습니다.
+
+각 명령은 처음부터 입력을 재생합니다. `next`는 다음 사건까지 최대 10,000년을 진행합니다. 숫자를 입력하면 해당 기간을 자동으로 진행합니다. 다음 해로 넘어가면 미선택 사건은 만료됩니다. `lastYear`는 선택 전 연간 결산이며 `world`는 모든 명령을 적용한 결과입니다.
+
+### 같은 해에 다른 선택을 하면
+
+```powershell
+npm.cmd run simulate -- --report 12345 58 12345-58-frontier=settle 42
+npm.cmd run simulate -- --report 12345 58 12345-58-frontier=protect 42
+npm.cmd run simulate -- --report 12345 58 12345-58-frontier=council 42
+```
+
+같은 날씨에서 58년째 ‘강 건너의 빈 땅’에 대한 결정만 바꾼 100년째 결과입니다.
+
+| 선택        | 시대 | 인구 | 영토 | 식량 | 재정 |
+| ----------- | ---- | ---: | ---: | ---: | ---: |
+| 정착지 확장 | 도시 |  614 |    2 |  953 |  303 |
+| 숲 보호     | 도시 |  450 |    1 |  407 |  264 |
+| 이용권 조정 | 농경 |  280 |    1 |  247 |  329 |
+
+## 개입 없이 세계 실행하기
 
 `npm ci` 이후 웹 서버 없이 실행할 수 있습니다. 첫 번째 숫자는 시드이고, 나머지 숫자는 순서대로 진행할 틱 수입니다.
 
@@ -38,7 +67,7 @@ npm.cmd run simulate -- --report 42 100
 
 Windows PowerShell에서는 `--report`가 생략되는 경우가 있어 `npm.cmd`를 사용합니다. macOS와 Linux에서는 `npm`으로 실행하세요.
 
-| 규칙 버전 2, 100년째 | 시대 | 인구 | 식량 | 국가 재정 | 환경 |
+| 규칙 버전 3, 100년째 | 시대 | 인구 | 식량 | 국가 재정 | 환경 |
 | -------------------- | ---- | ---: | ---: | --------: | ---: |
 | 시드 12345           | 농경 |  280 |  235 |       331 |   46 |
 | 시드 42              | 도시 |  450 |  338 |       257 |   28 |
@@ -83,7 +112,8 @@ E2E는 `127.0.0.1:3100`을 사용하고 서버를 직접 시작/종료합니다.
 
 - Next.js App Router, React, TypeScript strict 및 최소 CSS 기반 소개 화면.
 - 정착 시대 초기 상태, 6개 핵심 스탯과 4개 자원, 시드 기반 난수, 고정 틱, 시간 진행·이름 변경 명령과 중복 실행 방지.
-- 연간 생산과 소비, 수용력과 비축량에 따른 인구 증감, 세입과 유지비, 스탯 상호작용, 조건부 시대 전환. 영토는 수용력·보관 한도·비용을 결정하며 확장은 이후 행동 시스템에서 다룹니다.
+- 연간 생산과 소비, 수용력과 비축량에 따른 인구 증감, 세입과 유지비, 스탯 상호작용, 조건부 시대 전환.
+- 사건 5개와 행동 10종, 연말 선택 명령, 복합 행동 검증, 선택 결과와 비용 표시, 재발 제한과 영토 확장.
 - 엔진/UI/렌더링/Worker를 분리할 디렉터리와 의존 경계 검사.
 - Vitest, Playwright, Biome, 재현 가능한 npm lockfile, GitHub Actions QA 설정.
 - 제품 설계, 규칙의 책임, Snapshot 분기, 원본 보존 이전 전략 문서.
@@ -96,7 +126,7 @@ Zustand, Recharts, Motion, Three.js/R3F/Drei는 필요한 Phase에 설치합니�
 src/
   app/                 Next.js 라우팅, 메타데이터, 전역 스타일
   components/          정적인 화면 컴포넌트
-  engine/              세계 상태, 난수, 고정 틱, 명령 처리, 연간 결산과 성장 규칙
+  engine/              세계 상태, 난수, 고정 틱, 명령 처리, 연간 결산, 사건과 행동
   features/world/      추후 UI/명령 어댑터 경계 안내
   rendering/           추후 WorldState 시각화 경계 안내
   workers/             추후 tick 실행 어댑터 경계 안내
@@ -114,7 +144,7 @@ docs/                  설계, 분석, 이전, 검증, ADR
 - [게임 설계](docs/GAME_DESIGN.md), [아키텍처](docs/ARCHITECTURE.md), [게임 규칙](docs/GAME_RULES.md)
 - [로드맵과 완료 기준](docs/ROADMAP.md), [테스트 계획](docs/TEST_PLAN.md), [실행 검증 기록](docs/VERIFICATION.md)
 - [개발 지침](AGENTS.md), [기반 기술 선택](docs/adr/0001-phase-01-foundation.md), [결정론적 엔진 설계](docs/adr/0002-deterministic-ticks.md)
-- [연간 결산과 시대 전환](docs/adr/0003-annual-settlement.md)
+- [연간 결산과 시대 전환](docs/adr/0003-annual-settlement.md), [연말 사건과 선택](docs/adr/0004-year-end-events.md)
 
 작업 시작 시 저장소에는 `.git`만 있었고, `main`은 커밋이 없는 브랜치였습니다. 분석하거나 이전할 기존 프로토타입은 로컬에서 확인되지 않았습니다. 원격의 실제 상태는 조회하지 않았습니다.
 
