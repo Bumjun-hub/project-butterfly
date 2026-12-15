@@ -21,10 +21,10 @@ export function landscape(world: WorldState) {
 export type Landscape = ReturnType<typeof landscape>;
 
 export const occupations = [
-  { id: 2, name: "농부" },
-  { id: 1, name: "어부" },
-  { id: 0, name: "짐꾼" },
-  { id: 4, name: "물지게꾼" },
+  { id: 2, name: "농부", portrait: "farmer" },
+  { id: 1, name: "어부", portrait: "fisher" },
+  { id: 0, name: "짐꾼", portrait: "porter" },
+  { id: 4, name: "물지게꾼", portrait: "water" },
 ];
 export function taskFor(id: number, month: number, working: boolean, returning: boolean) {
   switch (id) {

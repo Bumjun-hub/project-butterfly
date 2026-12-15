@@ -22,6 +22,7 @@
     "check": "npm run lint && npm run typecheck && npm test && npm run build && npm run test:e2e"
   },
   "dependencies": {
+    "@phosphor-icons/react": "2.1.10",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",

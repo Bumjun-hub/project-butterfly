@@ -4,6 +4,7 @@ test("traces a delayed change back through a follow-up decision", async ({ page 
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const dialog = page.getByRole("dialog");
   await page.goto("/");
+  await button("게임 메뉴").click();
   await button("새 세계").click();
   await page.getByLabel("세계 시드").fill("0");
   await button("세계 생성").click();

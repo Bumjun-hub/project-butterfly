@@ -1,5 +1,15 @@
 # 실행 검증 기록
 
+## Phase 10 이후 마을 중심 플레이 화면
+
+2026-12-15 Windows PowerShell과 Chromium에서 검증했다.
+
+- 개발 서버에서 `npm.cmd run test:e2e -- --config playwright.active.config.ts tests/e2e/life.spec.ts tests/e2e/play.spec.ts tests/e2e/island.spec.ts tests/e2e/month.spec.ts --output build/ui-pass2 --reporter=list --trace off --workers=2`로 22개가 통과했다. 임시 설정은 제거했다.
+- [화면 검수](../design-qa.md)에 1821×864와 390×844 화면을 비교한 결과를 기록했다. 좁은 화면에서 동작 줄이기 안내와 자원 사이의 간격, 선택 요약과 직업 버튼의 배치를 확인했다.
+- CSS 선택자 순서 경고를 해결했다. 첫 프로덕션 브라우저 검사에서 38개가 통과했다. 농부가 이미 일을 마친 뒤 ‘밭고랑 정비’를 기다리거나 이동 중인 설명 버튼을 클릭하려다 시간 제한을 넘겼다. 이동 중인 설명은 Enter로 닫고 고정된 초상화는 다시 클릭하는 방식으로 검사했다.
+- 두 차례 재검에서 각각 39개가 통과했다. 날짜 설정 후 움직임을 먼저 켜면 농부가 밭을 떠나는 시점에 따라 1월 또는 2월 검사에서 같은 문제가 재현됐다. 두 검사 모두 동작 줄이기 상태에서 ‘밭고랑 정비’를 확인한 다음 움직임을 켜고 걷기 상태를 검사하도록 순서를 고정했다. 게임의 이동 속도와 검사 제한 시간은 유지했다.
+- 최종 `npm run check` 종료 코드 0. Biome 99개 파일, 전체 및 엔진 타입 검사, Vitest 12개 파일 105개 테스트, Next.js 프로덕션 빌드, 데스크톱과 좁은 화면의 Chromium 40개가 통과했다.
+
 ## Phase 10 이후 사건 선택과 자동 재생
 
 2026-12-15 Windows PowerShell에서 검증했다.

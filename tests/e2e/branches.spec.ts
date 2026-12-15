@@ -12,6 +12,7 @@ test("keeps the original decision, compares outcomes and switches after reloadin
   await button(page, "연대기 열기").click();
   await expect(page.getByRole("dialog")).toContainText("첫 정착지 건설");
   await page.keyboard.press("Escape");
+  await button(page, "게임 메뉴").click();
   await button(page, "새 세계").click();
   await page.getByLabel("세계 이름", { exact: true }).fill("나래");
   await page.getByLabel("세계 시드").fill("0");
@@ -71,6 +72,7 @@ test("exports a family, preserves its fork points and lets the player pick a sib
   page,
 }, info) => {
   await page.goto("/");
+  await button(page, "게임 메뉴").click();
   await button(page, "새 세계").click();
   await page.getByLabel("세계 시드").fill("0");
   await button(page, "세계 생성").click();

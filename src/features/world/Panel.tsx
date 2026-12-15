@@ -9,6 +9,7 @@ import { Worlds } from "./Worlds";
 import type { GameSession } from "./session";
 
 const headings = {
+  menu: "게임 메뉴",
   branches: "평행세계",
   history: "문명 연대기",
   storage: "저장 및 불러오기",
@@ -151,9 +152,63 @@ function Ledger({ game }: { game: GameSession }) {
   );
 }
 
+function Overview({ game }: { game: GameSession }) {
+  const { world, open } = game;
+  const civilization = describeCivilization(world);
+  const count = civilization.traits.length + civilization.effects.length;
+  return (
+    <>
+      <p>
+        {world.name} · SEED {world.seed}
+      </p>
+      <div className="status-board">
+        <button className="section-link" type="button" onClick={() => open("stats")}>
+          문명 지표
+          <Icon name="guide" size={15} />
+        </button>
+        <div className="indicators">
+          {CORE_STATS.map(({ id, label }) => (
+            <div key={id} className={`indicator ${id}`}>
+              <Icon name={id} size={17} />
+              <span>{label}</span>
+              <div className="meter">
+                <i style={{ width: `${world.stats[id]}%` }} />
+              </div>
+              <strong>{world.stats[id]}</strong>
+            </div>
+          ))}
+        </div>
+        <div className="reports">
+          <button type="button" onClick={() => open("civilization")}>
+            <Icon name="sparkle" />
+            특성과 효과 <b>{count}</b>
+            <Icon name="arrow" size={16} />
+          </button>
+          <button type="button" onClick={() => open("ledger")}>
+            <Icon name="book" />
+            연간 결산
+            <Icon name="arrow" size={16} />
+          </button>
+          <button type="button" onClick={() => open("guide")}>
+            <Icon name="guide" />
+            플레이 도움말
+            <Icon name="arrow" size={16} />
+          </button>
+          <button type="button" onClick={() => open("create")}>
+            <Icon name="plus" />새 세계
+            <Icon name="arrow" size={16} />
+          </button>
+        </div>
+      </div>
+    </>
+  );
+}
+
 function Contents({ game }: { game: GameSession }) {
   const { decision, world } = game;
   switch (game.panel) {
+    case "menu":
+      return <Overview game={game} />;
     case "branches":
       return <Worlds game={game} />;
     case "storage":
@@ -216,20 +271,20 @@ function Contents({ game }: { game: GameSession }) {
           </p>
           <h3>섬 지도</h3>
           <p>
-            지도를 좌우로 드래그하거나 회전 버튼으로 섬을 둘러보세요. 가운데 맞춤 버튼은 방향과
-            배율을 초기화해요. 인구가 늘면 집이 늘고 기술과 시대에 따라 건물 모양이 달라져요. 환경이
-            나빠지면 나무가 줄어요. 3D를 사용할 수 없으면 2D 지도를 표시해요.
+            지도를 좌우로 드래그하거나 오른쪽 나침반을 열어 방향과 배율을 바꿔 보세요. 가운데 맞춤
+            버튼은 방향과 배율을 초기화해요. 인구가 늘면 집이 늘고 기술과 시대에 따라 건물 모양이
+            달라져요. 환경이 나빠지면 나무가 줄어요. 3D를 사용할 수 없으면 2D 지도를 표시해요.
           </p>
           <h3>마을 관찰</h3>
           <p>
             농부나 어부 등 주민을 고르면 카메라가 따라가요. 밭은 달에 따라 싹이 돋고 곡식이 익어요.
-            ‘전체’를 누르면 마을이 한눈에 보여요.
+            선택한 초상화를 다시 누르거나 주민 이름 옆의 닫기 버튼을 누르면 전체 마을로 돌아와요.
           </p>
           <p>
-            3D 지도에서 ‘마을 관찰’을 누르면 시간이 멈춰 있어도 주민들이 오가는 모습을 가까이서 볼
-            수 있어요. 자동 진행 중에도 주민이 움직이고 인구가 늘면 일꾼이 새집을 지어요. 기기의
-            동작 줄이기가 켜져 있다면 관찰이나 자동 진행 중에 ‘움직임 켜기’를 눌러 보세요. 이번
-            플레이에서만 마을이 움직여요.
+            3D 지도에서 직업 초상화나 ‘마을 관찰’을 누르면 시간이 멈춰 있어도 주민들이 오가는 모습을
+            가까이서 볼 수 있어요. 자동 진행 중에도 주민이 움직이고 인구가 늘면 일꾼이 새집을
+            지어요. 기기의 동작 줄이기가 켜져 있다면 관찰이나 자동 진행 중에 ‘움직임 켜기’를 눌러
+            보세요. 이번 플레이에서만 마을이 움직여요.
           </p>
           <p>
             식량을 비축하고 기술과 경제, 안정, 인구와 재정을 함께 키우세요. 조건을 갖춘 세계는 농경

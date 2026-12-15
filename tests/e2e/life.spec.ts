@@ -1,5 +1,39 @@
 import { expect, test } from "@playwright/test";
 
+test("tracks a resident directly from the portrait row on the live map", async ({ page }, info) => {
+  if (info.project.name === "chromium-desktop")
+    await page.setViewportSize({ width: 1821, height: 864 });
+  // Keep both year steps from advancing the farmer along the route before selection.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const map = page.locator("canvas");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(map).toHaveAttribute("data-view", "3d", { timeout: 20000 });
+  for (let i = 0; i < 2; i++) {
+    await page.getByLabel("추가 진행 옵션").click();
+    await button("1년 진행").click();
+  }
+  await expect(page.locator(".stock-item.population strong")).toHaveText("104");
+  await expect(map).toHaveAttribute("data-activity", "still");
+  await button("농부").click();
+  await expect(button("농부")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".watch-panel span")).toHaveText("밭고랑 정비", { timeout: 15000 });
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await button("자동 진행").click();
+  await expect(map).toHaveAttribute("data-activity", "walking");
+  await page.screenshot({ path: info.outputPath("village-hud.png") });
+  await button("일시정지").click();
+  for (const job of ["어부", "짐꾼", "물지게꾼"]) {
+    await button(job).click();
+    await expect(page.locator(".watch-panel")).toContainText(job);
+    await expect(page.locator(".watch-panel")).toBeInViewport({ ratio: 1 });
+  }
+  await button("물지게꾼").click();
+  await expect(page.locator(".watch-panel")).toHaveCount(0);
+  await button("관찰 종료").click();
+  await expect(map).toHaveAttribute("data-activity", "still");
+});
+
 test("lets players enable village motion when the system reduces it", async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");

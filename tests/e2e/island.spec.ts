@@ -20,8 +20,9 @@ test("renders a live city, rotates the orthographic view, zooms and resets", asy
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-view", "3d", { timeout: 15000 });
   const initial = await canvas.screenshot();
+  await page.getByLabel("지도 조작").click();
   await click(page, "지도 오른쪽 회전");
-  await expect(canvas).toHaveAttribute("data-angle", "33");
+  await expect(canvas).toHaveAttribute("data-angle", "41");
   const turned = await canvas.screenshot();
   expect(initial.equals(turned)).toBe(false);
   const rect = await canvas.boundingBox();
@@ -32,11 +33,11 @@ test("renders a live city, rotates the orthographic view, zooms and resets", asy
   await page.mouse.down();
   await page.mouse.move(x + 100, y, { steps: 4 });
   await page.mouse.up();
-  await expect(canvas).toHaveAttribute("data-angle", "-7");
+  await expect(canvas).toHaveAttribute("data-angle", "1");
   await click(page, "지도 확대");
   await expect(canvas).toHaveAttribute("data-zoom", "1.25");
   await click(page, "지도 원래 크기");
-  await expect(canvas).toHaveAttribute("data-angle", "-12");
+  await expect(canvas).toHaveAttribute("data-angle", "-4");
   await expect(canvas).toHaveAttribute("data-zoom", "1");
   const { getState } = createSession();
   const game = getState();
@@ -136,6 +137,7 @@ test("retains a playable 2D map if WebGL is unavailable", async ({ page }) => {
   await page.goto("/");
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-view", "2d", { timeout: 15000 });
+  await page.getByLabel("지도 조작").click();
   await expect(page.getByRole("button", { name: "지도 오른쪽 회전" })).toHaveCount(0);
   await click(page, "지도 확대");
   await expect(canvas).toHaveAttribute("style", /1.25/);

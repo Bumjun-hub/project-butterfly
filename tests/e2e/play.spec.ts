@@ -16,6 +16,7 @@ test.afterEach(({ page }) => {
 });
 
 async function newWorld(page: Page) {
+  await page.getByRole("button", { name: "게임 메뉴" }).click();
   await page.getByRole("button", { name: "새 세계" }).click();
   await page.getByLabel("세계 이름", { exact: true }).fill("나래");
   const seed = page.getByLabel("세계 시드");
@@ -32,13 +33,14 @@ test("shows a responsive island, progresses one year, and exposes annual account
 }, testInfo) => {
   await expect(page.getByRole("img", { name: /섬 지도 · 인구 100명/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "자동 진행" })).toBeVisible();
-  await expect(page.locator(".indicator")).toHaveCount(6);
+  await expect(page.locator(".indicator")).toHaveCount(0);
   await expect(page.locator(".stock-item")).toHaveCount(4);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
   await expect(page.locator("canvas")).toHaveAttribute("data-view", "3d", { timeout: 15000 });
   await page.screenshot({ path: testInfo.outputPath("play.png"), fullPage: true });
+  await page.getByLabel("지도 조작").click();
   await page.getByRole("button", { name: "지도 확대" }).click();
   await expect(page.locator("canvas")).toHaveAttribute("data-zoom", "1.25");
   await page.getByRole("button", { name: "지도 원래 크기" }).click();
@@ -46,6 +48,8 @@ test("shows a responsive island, progresses one year, and exposes annual account
   await page.getByRole("button", { name: "1년 진행" }).click();
   await expect(page.getByText("1년", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: /102명/ })).toBeVisible();
+  await page.getByRole("button", { name: "게임 메뉴" }).click();
+  await expect(page.locator(".indicator")).toHaveCount(6);
   await page.getByRole("button", { name: "연간 결산" }).click();
   await expect(page.getByRole("dialog")).toContainText("소비100");
   await page.keyboard.press("Escape");
@@ -87,6 +91,7 @@ test("stops at harvest, applies a decision once and unlocks the academy", async 
   await page.getByRole("button", { name: "세계로 돌아가기" }).click();
   await expect(page.getByRole("button", { name: "자동 진행" })).toBeVisible();
   await expect(page.locator(".stock-item.treasury strong")).toHaveText("45");
+  await page.getByRole("button", { name: "게임 메뉴" }).click();
   await page.getByRole("button", { name: /특성과 효과/ }).click();
   await expect(modal).toContainText("5년 남음");
   await page.keyboard.press("Escape");
@@ -105,6 +110,7 @@ test("pauses, changes speed, skips an event and supports uninterrupted play", as
   await expect(page.locator(".calendar b")).toHaveText("2월");
   await page.getByRole("button", { name: "1개월 진행" }).click();
   await expect(page.locator(".calendar b")).toHaveText("3월");
+  await page.getByRole("button", { name: "게임 메뉴" }).click();
   await page.getByRole("button", { name: "플레이 도움말" }).click();
   await page.getByRole("checkbox").uncheck();
   await page.keyboard.press("Escape");

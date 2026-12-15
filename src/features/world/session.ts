@@ -16,6 +16,7 @@ import {
 export const SPEEDS = [1, 2, 5] as const;
 type Speed = (typeof SPEEDS)[number];
 type Panel =
+  | "menu"
   | "create"
   | "rename"
   | "guide"

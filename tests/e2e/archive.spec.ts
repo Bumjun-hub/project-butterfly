@@ -6,6 +6,7 @@ function button(page: Page, name: string) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
+  await button(page, "게임 메뉴").click();
   await button(page, "새 세계").click();
   await page.getByLabel("세계 이름", { exact: true }).fill("나래");
   await page.getByLabel("세계 시드").fill("0");

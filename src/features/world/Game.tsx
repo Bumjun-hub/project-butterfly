@@ -1,8 +1,22 @@
 "use client";
 import { useEffect, useRef, useState, useMemo } from "react";
+import Image from "next/image";
+import { BookOpenIcon } from "@phosphor-icons/react/dist/ssr/BookOpen";
+import { GitForkIcon } from "@phosphor-icons/react/dist/ssr/GitFork";
+import { FloppyDiskIcon } from "@phosphor-icons/react/dist/ssr/FloppyDisk";
+import { ListIcon } from "@phosphor-icons/react/dist/ssr/List";
+import { SignOutIcon } from "@phosphor-icons/react/dist/ssr/SignOut";
+import { CompassIcon } from "@phosphor-icons/react/dist/ssr/Compass";
+import { SunIcon } from "@phosphor-icons/react/dist/ssr/Sun";
+import { CloudRainIcon } from "@phosphor-icons/react/dist/ssr/CloudRain";
+import { FastForwardIcon } from "@phosphor-icons/react/dist/ssr/FastForward";
+import { CaretUpIcon } from "@phosphor-icons/react/dist/ssr/CaretUp";
+import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
+import { PauseIcon } from "@phosphor-icons/react/dist/ssr/Pause";
+import { PlayIcon } from "@phosphor-icons/react/dist/ssr/Play";
 import { useStore } from "zustand";
-import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "@/engine/catalog";
-import { describeCivilization, getPendingEvent } from "@/engine";
+import { CIVILIZATION_AGES, RESOURCES } from "@/engine/catalog";
+import { getPendingEvent } from "@/engine";
 import { paintIsland } from "@/rendering/island";
 import { landscape, occupations } from "@/rendering/landscape";
 import type { mountIsland, View } from "@/rendering/diorama";
@@ -12,7 +26,7 @@ import { Panel } from "./Panel";
 import { Outcome } from "./Outcome";
 import "./game.css";
 
-const homeAngle = -12;
+const homeAngle = -4;
 function Island({ game }: { game: GameSession }) {
   const { world, running, panel, mapGeneration } = game;
   const [returnZoom, saveZoom] = useState<number | null>(null);
@@ -21,6 +35,7 @@ function Island({ game }: { game: GameSession }) {
   const [task, onTask] = useState("");
   const plan = useMemo(() => landscape(world), [world]);
   const focus = watching && selected !== null && selected < plan.village.homes ? selected : null;
+  const label = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [zoom, setZoom] = useState(1);
   const [angle, setAngle] = useState(homeAngle);
@@ -43,6 +58,7 @@ function Island({ game }: { game: GameSession }) {
       month: game.month,
       focus,
       onTask,
+      label,
       zoom,
       angle,
       dragging,
@@ -101,6 +117,15 @@ function Island({ game }: { game: GameSession }) {
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     paintIsland(ctx, world);
   }, [world, flat]);
+  function follow(id: number | null) {
+    if (!watching) saveZoom(zoom);
+    select(id);
+  }
+  function stopWatching() {
+    setZoom(returnZoom ?? zoom);
+    saveZoom(null);
+    select(null);
+  }
   function reset() {
     saveZoom(null);
     setZoom(1);
@@ -108,221 +133,170 @@ function Island({ game }: { game: GameSession }) {
   }
   return (
     <div className="chart">
-      <canvas
-        key={flat ? "flat" : "model"}
-        className={flat ? "flat-map" : "model-map"}
-        data-view={flat ? "2d" : undefined}
-        data-zoom={zoom}
-        data-close={!flat && (zoom > 1.25 || focus !== null) ? "true" : undefined}
-        data-angle={flat ? 0 : angle}
-        width="2000"
-        height="1400"
-        ref={canvas}
-        style={flat ? { transform: `scale(${zoom})` } : undefined}
-        onPointerDown={(e) => {
-          if (flat || !e.isPrimary || e.button !== 0) return;
-          drag.current = { id: e.pointerId, x: e.clientX, start: angle };
-          e.currentTarget.setPointerCapture(e.pointerId);
-          setDragging(true);
-        }}
-        onPointerMove={(e) => {
-          const active = drag.current;
-          if (!flat && active?.id === e.pointerId)
-            setAngle(active.start + Math.round((active.x - e.clientX) * 0.4));
-        }}
-        onLostPointerCapture={() => {
-          drag.current = null;
-          setDragging(false);
-        }}
-        role="img"
-        aria-label={`${world.name} 섬 지도 · 인구 ${world.resources.population}명 · ${flat ? "2D" : "3D"}`}
-      />
-      <div className="compass" aria-hidden="true">
-        <span>N</span>
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 100 100"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth=".9"
-          style={{ transform: `rotate(${flat ? 0 : angle}deg)` }}
-        >
-          <circle cx="50" cy="50" r="37" strokeDasharray="1 3.8" />
-          <circle cx="50" cy="50" r="32" />
-          <path d="M12 12 50 44 88 12 56 50 88 88 50 56 12 88 44 50Z" opacity=".55" />
-          <path d="M50 1 57 43 96 50 57 57 50 97 43 57 4 50 43 43Z" fill="#152c30" />
-          <path
-            d="M50 1 43 43 50 50 57 43ZM50 50 96 50 57 57ZM50 50 50 97 43 57ZM50 50 4 50 43 43Z"
-            fill="currentColor"
-          />
-          <circle cx="50" cy="50" r="4" fill="#182728" />
-        </svg>
+      <div className="viewport">
+        <canvas
+          key={flat ? "flat" : "model"}
+          className={flat ? "flat-map" : "model-map"}
+          data-view={flat ? "2d" : undefined}
+          data-zoom={zoom}
+          data-angle={flat ? 0 : angle}
+          width="2000"
+          height="1400"
+          ref={canvas}
+          style={flat ? { transform: `scale(${zoom})` } : undefined}
+          onPointerDown={(e) => {
+            if (flat || !e.isPrimary || e.button !== 0) return;
+            drag.current = { id: e.pointerId, x: e.clientX, start: angle };
+            e.currentTarget.setPointerCapture(e.pointerId);
+            setDragging(true);
+          }}
+          onPointerMove={(e) => {
+            const active = drag.current;
+            if (!flat && active?.id === e.pointerId)
+              setAngle(active.start + Math.round((active.x - e.clientX) * 0.4));
+          }}
+          onLostPointerCapture={() => {
+            drag.current = null;
+            setDragging(false);
+          }}
+          role="img"
+          aria-label={`${world.name} 섬 지도 · 인구 ${world.resources.population}명 · ${flat ? "2D" : "3D"}`}
+        />
+        {!flat && (
+          <div ref={label} className="tracking" hidden={focus === null}>
+            {focus !== null && (
+              <div className="watch-panel">
+                <button
+                  type="button"
+                  onClick={() => select(null)}
+                  aria-label="전체"
+                  title="전체 마을 보기"
+                >
+                  {occupations.find((o) => o.id === focus)?.name}
+                  <Icon name="close" size={14} />
+                </button>
+                <span>{task}</span>
+              </div>
+            )}
+            <CaretDownIcon weight="fill" aria-hidden="true" className="pointer" />
+          </div>
+        )}
       </div>
       {!flat && (
-        <button
-          type="button"
-          className="observe"
-          aria-pressed={watching}
-          title="연도를 넘기지 않고 주민들의 일상을 가까이서 관찰해요"
-          onClick={() => {
-            if (returnZoom === null) {
-              select(null);
-              saveZoom(zoom);
-              setZoom(Math.max(zoom, window.innerWidth <= 900 ? 2.25 : 1.75));
-            } else {
-              setZoom(returnZoom);
-              saveZoom(null);
-            }
-          }}
-        >
-          <Icon name={watching ? "fit" : "population"} size={17} />
-          {watching ? "관찰 종료" : "마을 관찰"}
-        </button>
-      )}
-      {!flat && (watching || showMotion) && plan.village.homes > 0 && (
-        <div className="watch-panel">
-          {watching && (
-            <fieldset aria-label="주민 따라가기">
-              <button type="button" aria-pressed={focus === null} onClick={() => select(null)}>
-                전체
+        <>
+          {plan.village.homes > 0 && (
+            <div className="residents">
+              <fieldset aria-label="주민 따라가기">
+                {occupations
+                  .filter((o) => o.id < plan.village.homes)
+                  .map((o) => (
+                    <button
+                      type="button"
+                      key={o.id}
+                      aria-pressed={focus === o.id}
+                      onClick={() => follow(focus === o.id ? null : o.id)}
+                    >
+                      <Image
+                        src={`/hud/${o.portrait}.webp`}
+                        width={96}
+                        height={96}
+                        unoptimized
+                        alt=""
+                        draggable={false}
+                      />
+                      {o.name}
+                    </button>
+                  ))}
+              </fieldset>
+              <button
+                type="button"
+                className="observe"
+                aria-pressed={watching}
+                onClick={() => (watching ? stopWatching() : follow(null))}
+              >
+                {watching ? (
+                  <SignOutIcon aria-hidden="true" />
+                ) : (
+                  <Icon name="population" size={22} />
+                )}
+                {watching ? "관찰 종료" : "마을 관찰"}
               </button>
-              {occupations
-                .filter((o) => o.id < plan.village.homes)
-                .map((o) => (
-                  <button
-                    key={o.id}
-                    type="button"
-                    aria-pressed={focus === o.id}
-                    onClick={() => select(o.id)}
-                  >
-                    {o.name}
-                  </button>
-                ))}
-            </fieldset>
-          )}
-          {watching && motion !== "reduced" && (
-            <span>{focus === null ? "주민을 고르면 카메라가 따라가요" : task}</span>
+            </div>
           )}
           {showMotion && (
             <div className="village-motion">
-              {motion === "reduced" ? "동작 줄이기 적용 중" : "마을 움직임 재생 중"}
+              {motion === "reduced" && "동작 줄이기 적용 중"}
               <button
                 type="button"
                 onClick={() => setMotion(motion === "reduced" ? "enabled" : "reduced")}
               >
-                <Icon name={motion === "reduced" ? "play" : "pause"} size={12} />
+                <Icon name={motion === "reduced" ? "play" : "pause"} size={14} />
                 {motion === "reduced" ? "움직임 켜기" : "움직임 끄기"}
               </button>
             </div>
           )}
-        </div>
+        </>
       )}
-      <div className="zoom">
-        {!flat && (
+      <details
+        className="map-tools"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") {
+            e.currentTarget.open = false;
+            e.currentTarget.querySelector("summary")?.focus();
+          }
+        }}
+      >
+        <summary aria-label="지도 조작" title="지도 회전 및 확대">
+          <CompassIcon aria-hidden="true" style={{ transform: `rotate(${flat ? 0 : angle}deg)` }} />
+        </summary>
+        <div className="zoom">
+          {!flat && (
+            <button
+              type="button"
+              aria-label="지도 왼쪽 회전"
+              title="왼쪽 회전 · 지도에서 드래그"
+              onClick={() => setAngle(angle - 45)}
+            >
+              <Icon name="rotateLeft" />
+            </button>
+          )}
+          {!flat && (
+            <button
+              type="button"
+              aria-label="지도 오른쪽 회전"
+              title="오른쪽 회전 · 지도에서 드래그"
+              onClick={() => setAngle(angle + 45)}
+            >
+              <Icon name="rotateRight" />
+            </button>
+          )}
           <button
             type="button"
-            aria-label="지도 왼쪽 회전"
-            title="왼쪽 회전 · 지도에서 드래그"
-            onClick={() => setAngle(angle - 45)}
+            disabled={zoom >= (flat ? 1.75 : 2.75)}
+            aria-label="지도 확대"
+            onClick={() => setZoom(zoom + 0.25)}
           >
-            <Icon name="rotateLeft" />
+            <Icon name="plus" />
           </button>
-        )}
-        {!flat && (
           <button
             type="button"
-            aria-label="지도 오른쪽 회전"
-            title="오른쪽 회전 · 지도에서 드래그"
-            onClick={() => setAngle(angle + 45)}
+            aria-label="지도 원래 크기"
+            title="방향과 크기 초기화"
+            onClick={reset}
           >
-            <Icon name="rotateRight" />
+            <Icon name="fit" size={16} />
           </button>
-        )}
-        <button
-          type="button"
-          disabled={zoom >= (flat ? 1.75 : 2.75)}
-          aria-label="지도 확대"
-          onClick={() => setZoom(zoom + 0.25)}
-        >
-          <Icon name="plus" />
-        </button>
-        <button
-          type="button"
-          aria-label="지도 원래 크기"
-          title="방향과 크기 초기화"
-          onClick={reset}
-        >
-          <Icon name="fit" size={16} />
-        </button>
-        <button
-          type="button"
-          disabled={zoom <= 0.75}
-          aria-label="지도 축소"
-          onClick={() => setZoom(zoom - 0.25)}
-        >
-          <Icon name="minus" />
-        </button>
-      </div>
+          <button
+            type="button"
+            disabled={zoom <= 0.75}
+            aria-label="지도 축소"
+            onClick={() => setZoom(zoom - 0.25)}
+          >
+            <Icon name="minus" />
+          </button>
+        </div>
+      </details>
     </div>
-  );
-}
-
-function Overview({ game }: { game: GameSession }) {
-  const { world, open } = game;
-  const civilization = describeCivilization(world);
-  const count = civilization.traits.length + civilization.effects.length;
-  return (
-    <aside className="overview" aria-label="문명 현황">
-      <div className="world-title">
-        <div className="age">
-          <i />
-          {CIVILIZATION_AGES.find((a) => a.id === world.age)?.label}
-          {game.others.length > 0 && <span> · {game.id === 0 ? "원본" : `분기 ${game.id}`}</span>}
-        </div>
-        <div className="name-line">
-          <h1 title={world.name}>{world.name}</h1>
-          <button type="button" aria-label="세계 이름 변경" onClick={() => open("rename")}>
-            <Icon name="edit" size={15} />
-          </button>
-        </div>
-        <div className="seed">
-          SEED &nbsp;{world.seed}
-          <i />
-          <Icon name={world.weather === "rain" ? "rain" : "sun"} size={16} />
-          {world.weather === "rain" ? "비" : "맑음"}
-        </div>
-      </div>
-      <div className="status-board">
-        <button className="section-link" type="button" onClick={() => open("stats")}>
-          문명 지표
-          <Icon name="guide" size={15} />
-        </button>
-        <div className="indicators">
-          {CORE_STATS.map(({ id, label }) => (
-            <div key={id} className={`indicator ${id}`}>
-              <Icon name={id} size={17} />
-              <span>{label}</span>
-              <div className="meter">
-                <i style={{ width: `${world.stats[id]}%` }} />
-              </div>
-              <strong>{world.stats[id]}</strong>
-            </div>
-          ))}
-        </div>
-        <div className="reports">
-          <button type="button" onClick={() => open("civilization")}>
-            <Icon name="sparkle" />
-            특성과 효과 <b>{count}</b>
-            <Icon name="arrow" size={16} />
-          </button>
-          <button type="button" onClick={() => open("ledger")}>
-            <Icon name="book" />
-            연간 결산
-            <Icon name="arrow" size={16} />
-          </button>
-        </div>
-      </div>
-    </aside>
   );
 }
 
@@ -376,6 +350,13 @@ function Clock({ game }: { game: GameSession }) {
       {!game.panel && game.error && <p role="alert">{game.error}</p>}
       <div className="timeline">
         <div className="date">
+          <span
+            className="weather"
+            role="img"
+            aria-label={world.weather === "rain" ? "비" : "맑음"}
+          >
+            {world.weather === "rain" ? <CloudRainIcon weight="fill" /> : <SunIcon weight="fill" />}
+          </span>
           <div className="calendar">
             <strong>
               {world.tick}
@@ -383,7 +364,6 @@ function Clock({ game }: { game: GameSession }) {
             </strong>
             <b>{game.month + 1}월</b>
           </div>
-          <span>{running ? "진행 중" : "일시정지"}</span>
         </div>
         <button
           type="button"
@@ -392,7 +372,11 @@ function Clock({ game }: { game: GameSession }) {
           title="진행 / 정지 (Space)"
           onClick={toggle}
         >
-          <Icon name={running ? "pause" : "play"} size={21} />
+          {running ? (
+            <PauseIcon weight="fill" aria-hidden="true" />
+          ) : (
+            <PlayIcon weight="fill" aria-hidden="true" />
+          )}
         </button>
         <div className="rates">
           {SPEEDS.map((rate) => (
@@ -408,10 +392,16 @@ function Clock({ game }: { game: GameSession }) {
           ))}
         </div>
         <div className="steps">
-          <div className="month-step">
-            <button type="button" onClick={() => advance()} disabled={running}>
+          <div className="month-step" hidden={running}>
+            <button
+              type="button"
+              onClick={() => advance()}
+              aria-label="1개월 진행"
+              title="1개월 진행"
+              disabled={running}
+            >
               <Icon name="step" size={16} />
-              1개월 진행
+              <span>1개월</span>
             </button>
             <details
               key={running ? "active" : "paused"}
@@ -425,7 +415,9 @@ function Clock({ game }: { game: GameSession }) {
                 }
               }}
             >
-              <summary aria-label="추가 진행 옵션" title="추가 진행 옵션" />
+              <summary aria-label="추가 진행 옵션" title="추가 진행 옵션">
+                <CaretUpIcon aria-hidden="true" />
+              </summary>
               <button
                 type="button"
                 disabled={running}
@@ -438,9 +430,13 @@ function Clock({ game }: { game: GameSession }) {
               </button>
             </details>
           </div>
-          <button type="button" onClick={() => advance("next")} disabled={running}>
-            <Icon name="next" size={16} />
-            다음 사건
+          <button
+            type="button"
+            onClick={() => advance("next")}
+            aria-label="다음 사건"
+            title="다음 사건"
+          >
+            <FastForwardIcon weight="fill" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -477,63 +473,72 @@ export function Game() {
   return (
     <main className="game">
       <header className="game-bar">
-        <div className="insignia">
+        <div className="world-title">
           <Butterfly />
-          <span>
-            PROJECT<strong>BUTTERFLY</strong>
-          </span>
+          <div>
+            <div className="era">
+              {CIVILIZATION_AGES.find((a) => a.id === world.age)?.label}
+              {game.others.length > 0 && (game.id === 0 ? " · 원본" : ` · 분기 ${game.id}`)}
+            </div>
+            <h1 aria-label={world.name}>
+              <button
+                type="button"
+                title="세계 이름 변경"
+                aria-label="세계 이름 변경"
+                onClick={() => open("rename")}
+              >
+                {world.name}
+              </button>
+            </h1>
+          </div>
         </div>
         <div className="stock">
           {RESOURCES.map(({ id, label }) => (
-            <div key={id} className={`stock-item ${id}`}>
-              <Icon name={id} size={24} />
-              <span>{label}</span>
+            <div key={id} className={`stock-item ${id}`} title={label}>
+              <Image
+                src={`/hud/${id}.webp`}
+                alt={label}
+                width={64}
+                height={64}
+                unoptimized
+                draggable={false}
+              />
               <strong>{world.resources[id].toLocaleString("ko-KR")}</strong>
             </div>
           ))}
         </div>
         <div className="tools">
+          <button type="button" aria-label="연대기" title="연대기" onClick={() => open("history")}>
+            <BookOpenIcon />
+          </button>
           <button
             type="button"
-            className="archive-link"
             aria-label="평행세계"
             title="평행세계"
             onClick={() => open("branches")}
           >
-            <Icon name="branch" />
-            <span>평행세계</span>
+            <GitForkIcon />
           </button>
           <button
             type="button"
-            className="archive-link"
-            aria-label="연대기"
-            title="연대기"
-            onClick={() => open("history")}
-          >
-            <Icon name="history" />
-            <span>연대기</span>
-          </button>
-          <button
-            type="button"
-            className="archive-link"
             aria-label="저장 및 불러오기"
             title="저장 및 불러오기"
             onClick={() => open("storage")}
           >
-            <Icon name="save" />
-            <span>저장</span>
+            <FloppyDiskIcon />
           </button>
-          <button type="button" className="new-world" onClick={() => open("create")}>
-            <Icon name="plus" size={17} />새 세계
-          </button>
-          <button type="button" aria-label="플레이 도움말" onClick={() => open("guide")}>
-            <Icon name="guide" size={22} />
+          <button
+            type="button"
+            aria-label="게임 메뉴"
+            title="게임 메뉴 · 문명 지표 및 결산"
+            onClick={() => open("menu")}
+          >
+            <ListIcon />
           </button>
         </div>
       </header>
       <div className={`seascape ${world.weather}`}>
         <Island game={game} />
-        <Overview game={game} />
         <Clock game={game} />
       </div>
       {game.panel && <Panel key={game.panel} game={game} />}

@@ -5,9 +5,12 @@ import {
   DoubleSide,
   HemisphereLight,
   Mesh,
+  MeshBasicMaterial,
   MeshLambertMaterial,
   OrthographicCamera,
+  RingGeometry,
   Scene,
+  Vector3,
   WebGLRenderer,
 } from "three";
 import { taskFor, type Landscape } from "./landscape";
@@ -117,6 +120,7 @@ export interface View {
   tick: number;
   month: number;
   focus: number | null;
+  label: { readonly current: HTMLDivElement | null };
   onTask: (task: string) => void;
 }
 
@@ -132,6 +136,13 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
   renderer.shadowMap.type = BasicShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const model = createIslandScene();
+  const marker = new Mesh(
+    new RingGeometry(0.24, 0.272, 36),
+    new MeshBasicMaterial({ color: 0xffd044, depthWrite: false }),
+  );
+  marker.rotation.x = -Math.PI / 2;
+  model.scene.add(marker);
+  const anchor = new Vector3();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
   let target = first,
     angle = first.angle,
@@ -147,7 +158,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
   let reduced = first.motion === "reduced";
   let lastFrame = 0;
   let centerX = 0,
-    centerZ = 0,
+    centerZ = 0.3,
     centerY = 0.08,
     task = "";
   let slowFrames = 0,
@@ -204,25 +215,44 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       reduced || Math.abs(to - from) < 0.001
         ? to
         : from + (to - from) * (1 - Math.exp(-delta / 0.18));
-    centerX = follow(centerX, person?.x ?? 0);
-    centerZ = follow(centerZ, person?.z ?? 0);
-    centerY = follow(centerY, person ? person.y + 0.37 : 0.08);
-    const goal = person ? target.zoom * 1.85 : target.zoom;
-    zoom = move(zoom, goal);
+    // Keep the wider village in view. Track more closely when zoomed in or on a phone.
     const aspect = width / height;
+    const goal = target.zoom * (person && aspect < 1 ? 1.34 : 1);
+    zoom = move(zoom, goal);
     const yaw = (angle * Math.PI) / 180;
-    const half = Math.max(6.31 + Math.sin(yaw) ** 2 * 1.04, 11.5 / aspect) / zoom;
+    const half =
+      Math.max(4.28 + Math.sin(yaw) ** 2 * 1.65, (aspect < 1 ? 5.9 : 8.45) / aspect) / zoom;
+    const range = Math.min(half, half * aspect);
+    const offset = (n: number, limit: number) => n - Math.min(limit, Math.max(-limit, n)) * 0.94;
+    const x = person ? offset(person.x, range * (aspect < 1 ? 0.44 : 0.9)) : 0;
+    const z = person ? 0.3 + offset(person.z - 0.3, range * 0.55) : 0.3;
+    const y = person ? person.y + 0.12 : 0.08;
+    centerX = follow(centerX, x);
+    centerZ = follow(centerZ, z);
+    centerY = follow(centerY, y);
     camera.left = -half * aspect;
     camera.right = half * aspect;
     camera.top = half;
     camera.bottom = -half;
     camera.position.set(
       centerX + Math.sin(yaw) * 20,
-      centerY + 14.52,
+      centerY + 13.15,
       centerZ + Math.cos(yaw) * 20,
     );
     camera.lookAt(centerX, centerY, centerZ);
     camera.updateProjectionMatrix();
+    marker.visible = !!person;
+    const label = target.label.current;
+    if (person && label) {
+      marker.position.set(person.x, person.y + 0.09, person.z);
+      camera.updateMatrixWorld();
+      anchor.set(person.x, person.y + 0.55, person.z).project(camera);
+      const left = ((anchor.x + 1) * width) / 2;
+      const top = ((1 - anchor.y) * height) / 2;
+      label.style.transform = `translate3d(${left}px, ${top}px, 0)`;
+      const side = left > Math.max(width * 0.5, width - 276) ? "left" : "right";
+      if (label.dataset.side !== side) label.dataset.side = side;
+    }
     renderer.render(model.scene, camera);
     if (canvas.dataset.view !== "3d") canvas.dataset.view = "3d";
     const activity = moving ? (model.building ? "building" : "walking") : "still";
@@ -231,9 +261,9 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       moving ||
       angle !== target.angle ||
       zoom !== goal ||
-      centerX !== (person?.x ?? 0) ||
-      centerZ !== (person?.z ?? 0) ||
-      centerY !== (person ? person.y + 0.37 : 0.08)
+      centerX !== x ||
+      centerZ !== z ||
+      centerY !== y
     ) {
       lastFrame = time;
       request();
@@ -261,7 +291,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const scale = Math.min(
       1.75,
       window.devicePixelRatio,
-      Math.sqrt((preview ? 260000 : 2200000) / (width * height)),
+      Math.sqrt((preview ? 900000 : 2200000) / (width * height)),
     );
     renderer.setSize(Math.round(width * scale), Math.round(height * scale), false);
   }
@@ -277,6 +307,8 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", visibility);
       observer.disconnect();
+      marker.geometry.dispose();
+      marker.material.dispose();
       model.dispose();
       renderer.dispose();
       if (!context.isContextLost()) renderer.forceContextLoss();
