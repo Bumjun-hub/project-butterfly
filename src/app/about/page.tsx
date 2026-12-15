@@ -120,7 +120,7 @@ export default function AboutPage() {
               저장할 수 있습니다.
             </p>
             <span className="development-status">
-              <span className="status-dot" /> PHASE 09 · 3D 섬 지도
+              <span className="status-dot" /> PHASE 10 · 나비효과
             </span>
           </section>
         </main>

@@ -1,6 +1,6 @@
 # 아키텍처
 
-## 현재 구현 (Phase 09)
+## 현재 구현 (Phase 10)
 
 브라우저와 터미널이 같은 TypeScript 엔진을 사용한다. 게임 화면의 Zustand 저장소가 명령을 전달하고 결과를 보관한다. 지도는 현재 세계를 읽어 Three.js로 그린다. Worker/AI/백엔드는 아직 없다.
 
@@ -21,6 +21,8 @@ scripts/simulate.ts ──> engine/index.ts
                          ├── stats.ts       연초 스탯과 수지에 따른 6개 스탯 갱신
                          ├── event-catalog.ts  사건 조건과 선택지 정의
                          ├── events.ts      발생·만료·미리보기와 선택 검증
+                         ├── consequences.ts  지연 효과 예약, 판정과 후속 사건 연결
+                         ├── causality.ts   연대기에서 원인 그래프와 경로 계산
                          ├── actions.ts     행동별 비용과 효과, 복합 행동 계산
                          ├── civilization.ts  특성·상태 정의, 만료·상충, 수치 보정
                          ├── simulation.ts  명령 검증과 고정 tick
@@ -42,7 +44,9 @@ tests/e2e  ──> 실제 Next 서버 / Chromium
 
 연초의 `modifiers`를 자원과 스탯 계산에 함께 전달한다. 연말에는 `refreshEffects`가 기간 만료와 조건 변화를 처리한 뒤 사건을 평가한다. 미리보기와 선택 모두 복합 행동 성공 후 `afterChoice`에서 새 특성과 효과를 계산한다.
 
-`executeCommand`는 세계와 별도로 진행 시 마지막 해의 `AnnualBalance`, 선택 시 `Resolution`을 반환한다. 세계에 결산과 선택 이력을 누적하지 않는다. 규칙은 버전 4, 세계 구조는 버전 3, 명령은 버전 1이다. [연간 결산](adr/0003-annual-settlement.md), [사건 처리](adr/0004-year-end-events.md), [효과 처리](adr/0005-civilization-effects.md), [수식](GAME_RULES.md)을 참고한다.
+`executeCommand`는 진행 시 마지막 해의 `AnnualBalance`와 진행 구간 전체의 `impacts`, 선택 시 `Resolution`을 반환한다. 세계에 결산과 선택 이력을 누적하지 않는다. 규칙은 버전 5, 세계 구조는 버전 4, 명령은 버전 1이다. [연간 결산](adr/0003-annual-settlement.md), [사건 처리](adr/0004-year-end-events.md), [효과 처리](adr/0005-civilization-effects.md), [수식](GAME_RULES.md)을 참고한다.
+
+`WorldState.consequences`는 예약과 후속 사건 후보를 담는다. `settleConsequences`가 스탯 갱신 후, 효과 갱신과 승급 전에 실행된다. `record`가 원인 ID와 결과를 남기고 `causeGraph`가 현재 세계의 기록으로 연결을 계산한다. 분기 비교는 지연 효과 결과와 사건의 원인도 비교한다. 규칙 4의 저장은 이전 결정만 표시해 소급 예약을 막고 전체 기록을 재현한다. [설계 근거](adr/0010-delayed-consequences.md)를 참고한다.
 
 ## 엔진의 책임과 확장 계획
 

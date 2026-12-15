@@ -7,6 +7,7 @@ import {
   getPendingEvent,
   MAX_TICKS_PER_COMMAND,
   type Resolution,
+  type Impact,
   type WorldCommand,
 } from "../src/engine";
 
@@ -23,12 +24,14 @@ function simulate(args: string[]) {
   let world = createWorld(Number(seed));
   let lastYear: AnnualBalance | null = null;
   const resolutions: Resolution[] = [];
+  const impacts: Impact[] = [];
   function run(command: WorldCommand) {
     const result = executeCommand(world, command);
     if (!result.ok) throw new Error(result.error);
     world = result.world;
     if (result.lastYear) lastYear = result.lastYear;
     if (result.resolution) resolutions.push(result.resolution);
+    if (result.impacts) impacts.push(...result.impacts);
   }
   const base = () => ({ version: COMMAND_VERSION, expectedRevision: world.revision }) as const;
   for (const input of batches) {
@@ -54,6 +57,7 @@ function simulate(args: string[]) {
         civilization: describeCivilization(world),
         pending: getPendingEvent(world),
         resolutions,
+        impacts,
       }
     : world;
 }

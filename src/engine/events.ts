@@ -3,6 +3,7 @@ import { afterChoice, type Civilization, type TraitId, type EffectId } from "./c
 import { type EventDefinition, type EventId, EVENTS } from "./event-catalog";
 import { draw, isUint32 } from "./random";
 import type { WorldState } from "./world";
+import { afterOffer, causeFor, planConsequences, type Consequence } from "./consequences";
 
 const EVENT_CHANCE = 0.25;
 const ordered = [...EVENTS].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -28,7 +29,8 @@ function difference(before: Civilization, after: Civilization): CivilizationChan
   };
 }
 
-function available(world: WorldState, event: EventDefinition) {
+type CatalogEvent = EventDefinition & { id: EventId };
+function available(world: WorldState, event: CatalogEvent) {
   return event.choices.flatMap((choice) => {
     if (choice.unlocked && !choice.unlocked(world)) return [];
     const result = evaluateActions(world, choice.actions);
@@ -37,13 +39,19 @@ function available(world: WorldState, event: EventDefinition) {
       { ...world, stats: result.stats, resources: result.resources },
       choice.actions,
     );
-    return civilization ? [{ choice, result, civilization }] : [];
+    const scheduled = planConsequences(world, event.id, choice.id, choice.actions);
+    return civilization && scheduled.every((item) => Number.isSafeInteger(item.dueTick))
+      ? [{ choice, result, civilization, scheduled }]
+      : [];
   });
 }
 
-function eligible(world: WorldState, event: EventDefinition) {
+function eligible(world: WorldState, event: CatalogEvent) {
   return (
-    world.resources.population > 0 && event.eligible(world) && available(world, event).length >= 2
+    world.resources.population > 0 &&
+    (!event.requiresCause || !!causeFor(world, event.id)) &&
+    event.eligible(world) &&
+    available(world, event).length >= 2
   );
 }
 
@@ -116,7 +124,9 @@ export function getPendingEvent(world: WorldState) {
     title,
     description,
     significance,
-    choices: available(world, event).map(({ choice, result, civilization }) => ({
+    cause: causeFor(world, id),
+    choices: available(world, event).map(({ choice, result, civilization, scheduled }) => ({
+      scheduled,
       id: choice.id,
       title: choice.title,
       risk: choice.risk,
@@ -131,6 +141,8 @@ export function getPendingEvent(world: WorldState) {
 }
 
 export interface Resolution {
+  scheduled: Consequence[];
+  legacy?: true;
   eventId: string;
   definitionId: EventId;
   choiceId: string;
@@ -144,8 +156,9 @@ export function resolveChoice(world: WorldState, eventId: string, choiceId: stri
   if (!event || eventId !== occurrence(world)) return { ok: false, error: "STALE_EVENT" } as const;
   const match = available(world, event).find(({ choice }) => choice.id === choiceId);
   if (!match) return { ok: false, error: "INVALID_CHOICE" } as const;
-  const { choice, result, civilization } = match;
+  const { choice, result, civilization, scheduled } = match;
   const resolution: Resolution = {
+    scheduled,
     eventId,
     definitionId: event.id,
     choiceId,
@@ -158,6 +171,7 @@ export function resolveChoice(world: WorldState, eventId: string, choiceId: stri
     world: {
       ...world,
       ...civilization,
+      consequences: afterOffer(world, scheduled),
       stats: result.stats,
       resources: result.resources,
       pendingEvent: null,

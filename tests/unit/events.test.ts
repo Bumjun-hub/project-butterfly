@@ -99,10 +99,11 @@ describe("annual event scheduling", () => {
     expect(later.lastEventTicks.harvest).toBe(2);
   });
 
-  it("checks every definition and choice against a naturally reachable occurrence", () => {
+  it("checks each ordinary event against a naturally reachable occurrence", () => {
     const years = { harvest: 2, market: 5, drought: 16, frontier: 55, dispute: 272 };
     expect(new Set(EVENTS.map((e) => e.id)).size).toBe(EVENTS.length);
     for (const event of EVENTS) {
+      if ("requiresCause" in event) continue;
       const world = advance(createWorld(0), years[event.id]);
       expect(world.pendingEvent).toBe(event.id);
       expect(event.weight).toBeGreaterThan(0);

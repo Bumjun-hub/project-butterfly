@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { describeCivilization, getPendingEvent } from "@/engine";
+import { CONSEQUENCES, describeCivilization, getPendingEvent } from "@/engine";
 import { CORE_STATS } from "@/engine/catalog";
 import { Changes, label, Outcome } from "./Outcome";
 import { Icon } from "./Icon";
@@ -72,6 +72,11 @@ function Event({ game }: { game: GameSession }) {
   if (!event) return null;
   return (
     <>
+      {event.cause && (
+        <p className="echo">
+          {event.cause.sourceTick}년 선택에서 이어진 사건 · {CONSEQUENCES[event.cause.kind].title}
+        </p>
+      )}
       <p>{event.description}</p>
       <div className="choices">
         {event.choices.map((choice) => (
@@ -97,6 +102,11 @@ function Event({ game }: { game: GameSession }) {
               ))}
             </span>
             <Changes value={choice.civilization} />
+            {choice.scheduled.map((s) => (
+              <span className="echo" key={s.id}>
+                {s.dueTick}년 판정 · {CONSEQUENCES[s.kind].title}
+              </span>
+            ))}
             <span className="risk">{choice.risk}</span>
           </button>
         ))}
@@ -161,6 +171,19 @@ function Contents({ game }: { game: GameSession }) {
             <p>{decision.title}</p>
             <h3>{decision.choice}</h3>
             <Outcome resolution={decision.resolution} />
+            {decision.resolution.scheduled.map((s) => (
+              <div key={s.id}>
+                <h3>
+                  {s.dueTick}년 판정 · {CONSEQUENCES[s.kind].title}
+                </h3>
+                <p>{CONSEQUENCES[s.kind].hint}</p>
+              </div>
+            ))}
+            {!!decision.resolution.scheduled.length && (
+              <button type="button" className="subtle" onClick={() => game.open("history")}>
+                연대기에서 나비효과 보기
+              </button>
+            )}
             <button type="button" className="primary" onClick={() => game.open(null)}>
               세계로 돌아가기
             </button>
@@ -197,6 +220,11 @@ function Contents({ game }: { game: GameSession }) {
           <p>
             식량을 비축하고 기술과 경제, 안정, 인구와 재정을 함께 키우세요. 조건을 갖춘 세계는 농경
             시대를 거쳐 도시 시대로 발전해요.
+          </p>
+          <h3>나비효과</h3>
+          <p>
+            선택의 여파는 몇 년 뒤 그때의 상황에 따라 달라져요. 연대기에서 ‘나비효과’를 열면 어떤
+            결정이 변화를 일으켰고 어떤 사건으로 이어졌는지 볼 수 있어요.
           </p>
           <h3>평행세계</h3>
           <p>

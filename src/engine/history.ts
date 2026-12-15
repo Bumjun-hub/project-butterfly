@@ -1,5 +1,6 @@
 import type { CivilizationAgeId } from "./catalog";
 import type { EffectId } from "./civilization";
+import type { Impact } from "./consequences";
 import { getPendingEvent, type Resolution, scheduleEvent } from "./events";
 import type { AnnualBalance } from "./resources";
 import { COMMAND_VERSION, executeCommand } from "./simulation";
@@ -12,6 +13,7 @@ export type RecordEntry = { tick: number; revision: number } & (
   | { kind: "rename"; name: string }
   | {
       kind: "age";
+      causeIds?: string[];
       from: CivilizationAgeId;
       to: CivilizationAgeId;
       population: number;
@@ -25,7 +27,15 @@ export type RecordEntry = { tick: number; revision: number } & (
       population: number;
       happiness: number;
     }
-  | { kind: "event"; eventId: string; title: string; description: string; snapshot: EventSnapshot }
+  | {
+      kind: "event";
+      eventId: string;
+      title: string;
+      description: string;
+      snapshot: EventSnapshot;
+      causeId?: string;
+    }
+  | { kind: "impact"; impact: Impact }
   | { kind: "choice"; decision: Decision }
   | { kind: "skip"; eventId: string; title: string }
 );
@@ -84,15 +94,19 @@ export function record(current: Present, intent: Intent) {
         tick: before.tick,
         revision: world.revision,
       });
-    if (before.age !== world.age)
+    for (const impact of result.impacts ?? []) entries.push({ ...stamp, kind: "impact", impact });
+    if (before.age !== world.age) {
+      const causeIds = (result.impacts ?? []).filter((i) => i.enabledAge).map((i) => i.source.id);
       entries.push({
         ...stamp,
         kind: "age",
+        ...(causeIds.length ? { causeIds } : {}),
         from: before.age,
         to: world.age,
         population: world.resources.population,
         technology: world.stats.technology,
       });
+    }
     const ids = new Set([
       ...Object.keys(before.effects),
       ...Object.keys(world.effects),
@@ -119,6 +133,7 @@ export function record(current: Present, intent: Intent) {
         eventId: offer.eventId,
         title: offer.title,
         description: offer.description,
+        ...(offer.cause ? { causeId: offer.cause.id } : {}),
         snapshot: { world: beforeEvent, year: { ...lastYear } },
       });
     }
@@ -141,6 +156,7 @@ export function rewind(history: readonly RecordEntry[], eventId: string): Timeli
     resources: { ...before.resources },
     traits: [...before.traits],
     effects: { ...before.effects },
+    consequences: before.consequences.map((item) => ({ ...item })),
   };
   if (getPendingEvent(world)?.eventId !== eventId) return null;
   const previous = prefix.findLast((entry) => entry.kind === "choice");

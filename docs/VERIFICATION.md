@@ -1,5 +1,18 @@
 # 실행 검증 기록
 
+## Phase 10 나비효과
+
+2026-12-15 Windows PowerShell에서 검증했다.
+
+| 검사 | 결과 |
+| --- | --- |
+| `npm run check` | 종료 코드 0. Biome 92개 파일, 전체와 엔진 타입 검사, Vitest 11개 파일 96개 테스트, Next.js 프로덕션 빌드, Chromium 30개 통과 |
+| `node_modules/.bin/playwright.cmd test --config playwright.active.config.ts` | 기존 개발 서버 3000번 포트에 연결하는 임시 설정으로 30개 통과. 검증 뒤 설정 파일 제거 |
+| `npm.cmd test -- tests/unit/consequences.test.ts` | 11개 통과. 지연 효과 판정·승급 기여·재현, 분기와 복원, 이전 형식으로 구성한 저장 데이터 변환과 변조 거부 |
+| `npm.cmd run simulate -- --report 0 next 0-2-harvest=study 13` | 8년에 기술 +4·경제 +2, 15년에 2년 연구를 원인으로 한 장인 사건 확인 |
+
+Chromium의 데스크톱과 좁은 화면에서 선택 예고부터 두 번째 판정 예정까지 추적했다. 실제 모바일 기기와 다른 브라우저의 동작, 장기 플레이 균형은 검증 범위에 포함하지 않았다.
+
 ## Phase 09 로우폴리 3D 섬
 
 2026-12-15 Windows PowerShell에서 검증했다. 게임 규칙과 저장 형식은 유지했다.

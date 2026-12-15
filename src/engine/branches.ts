@@ -1,4 +1,5 @@
 import { CORE_STATS, RESOURCES } from "./catalog";
+import type { Consequence } from "./consequences";
 import { rewind, type Timeline, type RecordEntry } from "./history";
 
 type ForkPoint = { parentId: number; eventId: string; tick: number; title: string };
@@ -72,8 +73,15 @@ export function restoreBranch(current: Multiverse, eventId: string): Timeline | 
 }
 
 type Milestone =
-  | Extract<RecordEntry, { kind: "age" | "effect" }>
-  | { kind: "event"; title: string; eventId: string; outcome: string; choiceId: string | null };
+  | Extract<RecordEntry, { kind: "age" | "effect" | "impact" }>
+  | {
+      kind: "event";
+      title: string;
+      eventId: string;
+      outcome: string;
+      choiceId: string | null;
+      cause: Consequence | undefined;
+    };
 
 function milestones(history: Timeline["history"]) {
   const years = new Map<number, Milestone[]>();
@@ -87,12 +95,18 @@ function milestones(history: Timeline["history"]) {
         event.outcome = entry.kind === "choice" ? entry.decision.choice : "개입하지 않음";
         event.choiceId = entry.kind === "choice" ? entry.decision.resolution.choiceId : null;
       }
-    } else if (entry.kind === "event" || entry.kind === "age" || entry.kind === "effect") {
+    } else if (
+      entry.kind === "event" ||
+      entry.kind === "age" ||
+      entry.kind === "effect" ||
+      entry.kind === "impact"
+    ) {
       const items = years.get(entry.tick) ?? [];
       if (entry.kind === "event") {
         const event = {
           kind: "event" as const,
           eventId: entry.eventId,
+          cause: entry.snapshot.world.consequences.find((source) => source.id === entry.causeId),
           title: entry.title,
           outcome: "결정 대기 중",
           choiceId: null,
@@ -107,8 +121,15 @@ function milestones(history: Timeline["history"]) {
 }
 
 function sameMilestone(a: Milestone, b: Milestone | undefined) {
+  if (a.kind === "impact" && b?.kind === "impact")
+    return JSON.stringify(a.impact) === JSON.stringify(b.impact);
   if (a.kind === "event" && b?.kind === "event")
-    return a.eventId === b.eventId && a.outcome === b.outcome && a.choiceId === b.choiceId;
+    return (
+      a.eventId === b.eventId &&
+      a.outcome === b.outcome &&
+      a.choiceId === b.choiceId &&
+      a.cause?.id === b.cause?.id
+    );
   if (a.kind === "age" && b?.kind === "age") return a.to === b.to;
   return (
     a.kind === "effect" && b?.kind === "effect" && a.effect === b.effect && a.started === b.started

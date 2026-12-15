@@ -1,8 +1,16 @@
-import { useState } from "react";
-import { earliestRewind, encodeSave, MAX_SAVE_BYTES, type RecordEntry } from "@/engine";
+import { useState, useMemo } from "react";
+import {
+  causeGraph,
+  CONSEQUENCES,
+  earliestRewind,
+  encodeSave,
+  MAX_SAVE_BYTES,
+  type RecordEntry,
+} from "@/engine";
 import { CIVILIZATION_AGES } from "@/engine/catalog";
 import { EFFECTS } from "@/engine/civilization";
-import { Outcome } from "./Outcome";
+import { ImpactResult, Outcome } from "./Outcome";
+import { Causality } from "./Causality";
 import type { GameSession } from "./session";
 import { Icon } from "./Icon";
 import "./archive.css";
@@ -13,7 +21,9 @@ function Entry({
   actions,
   boundary,
   game,
+  trace,
 }: {
+  trace: (id: string) => void;
   entry: RecordEntry;
   actions: Map<string, Action>;
   boundary: number;
@@ -52,19 +62,53 @@ function Entry({
           <p>
             발전 조건 충족 · 인구 {entry.population}명 · 기술 {entry.technology}
           </p>
+          {entry.causeIds?.map((id, i) => (
+            <button type="button" key={id} className="archive-action" onClick={() => trace(id)}>
+              시대 전환에 기여한 선택 {i + 1}
+            </button>
+          ))}
+        </>
+      );
+    case "impact":
+      return (
+        <>
+          <ImpactResult impact={entry.impact} />
+          <button
+            type="button"
+            className="archive-action"
+            onClick={() => trace(entry.impact.source.id)}
+          >
+            {entry.impact.source.sourceTick}년 선택 추적
+          </button>
         </>
       );
     case "event": {
+      const causeId = entry.causeId;
       const outcome = actions.get(entry.eventId);
       const { population, food, treasury } = entry.snapshot.world.resources;
       return (
         <>
           <strong>{entry.title}</strong>
           <p>{entry.description}</p>
+          {causeId && (
+            <button type="button" className="archive-action" onClick={() => trace(causeId)}>
+              이 사건의 원인 보기
+            </button>
+          )}
           {outcome?.kind === "choice" ? (
             <>
               <div className="chosen">{outcome.decision.choice}</div>
               <Outcome resolution={outcome.decision.resolution} />
+              {outcome.decision.resolution.scheduled.map((s) => (
+                <button
+                  type="button"
+                  className="archive-action"
+                  key={s.id}
+                  onClick={() => trace(s.id)}
+                >
+                  {s.dueTick}년 · {CONSEQUENCES[s.kind].title} →
+                </button>
+              ))}
             </>
           ) : (
             <p className="chosen">{outcome ? "개입하지 않음" : "결정 대기 중"}</p>
@@ -120,6 +164,11 @@ function Entry({
 
 export function History({ game }: { game: GameSession }) {
   const [limit, setLimit] = useState(12);
+  const [selected, select] = useState<string | null>(null);
+  const graph = useMemo(() => causeGraph(game.history), [game.history]);
+  const latest = [...graph.keys()].at(-1);
+  if (selected)
+    return <Causality graph={graph} selected={selected} tick={game.world.tick} select={select} />;
   const boundary = earliestRewind(game);
   const actions = new Map<string, Action>();
   const records: RecordEntry[] = [];
@@ -133,6 +182,13 @@ export function History({ game }: { game: GameSession }) {
       <p>
         {game.world.name} · 사건 {actions.size + (game.world.pendingEvent ? 1 : 0)}건
       </p>
+      {latest ? (
+        <button type="button" className="archive-action" onClick={() => select(latest)}>
+          나비효과 {graph.size}건 보기 →
+        </button>
+      ) : (
+        <p>시간이 지나 결과가 나타나는 선택을 하면 여기서 나비효과를 볼 수 있어요.</p>
+      )}
       {game.others.length > 0 && (
         <button type="button" className="subtle" onClick={() => game.open("branches")}>
           평행세계 비교 및 전환 <Icon name="arrow" size={15} />
@@ -144,10 +200,20 @@ export function History({ game }: { game: GameSession }) {
           .reverse()
           .map((entry) => (
             <li
-              key={`${entry.revision}-${entry.kind}${entry.kind === "effect" ? entry.effect : ""}`}
+              key={
+                entry.kind === "impact"
+                  ? entry.impact.source.id
+                  : `${entry.revision}-${entry.kind}${entry.kind === "effect" ? entry.effect : ""}`
+              }
             >
               <div className="year-label">{entry.tick}년</div>
-              <Entry entry={entry} actions={actions} boundary={boundary} game={game} />
+              <Entry
+                entry={entry}
+                actions={actions}
+                boundary={boundary}
+                game={game}
+                trace={select}
+              />
             </li>
           ))}
       </ol>

@@ -139,11 +139,56 @@ export function decodeSave(text: string): ReadResult<Timeline | Multiverse> {
   return equal(data, archive(timeline)) ? { ok: true, timeline } : bad;
 }
 
+// Upgrade only parsed input. The full normalized archive must still match replay.
+function upgradeWorld(world: unknown) {
+  if (
+    !object(world) ||
+    world.schemaVersion !== 3 ||
+    world.rulesVersion !== 4 ||
+    "consequences" in world
+  )
+    return false;
+  Object.assign(world, {
+    schemaVersion: SCHEMA_VERSION,
+    rulesVersion: RULES_VERSION,
+    consequences: [],
+  });
+  return true;
+}
+function upgradeDecision(value: unknown) {
+  if (
+    !object(value) ||
+    !object(value.resolution) ||
+    "legacy" in value.resolution ||
+    "scheduled" in value.resolution
+  )
+    return false;
+  Object.assign(value.resolution, { legacy: true, scheduled: [] });
+  return true;
+}
+function upgradeTimeline(data: Record<string, unknown>) {
+  if (!upgradeWorld(data.world) || !Array.isArray(data.history)) return false;
+  if (data.decision !== null && !upgradeDecision(data.decision)) return false;
+  return data.history.every((entry: unknown) => {
+    if (!object(entry) || entry.kind === "impact" || "causeId" in entry) return false;
+    if (entry.kind === "event") return object(entry.snapshot) && upgradeWorld(entry.snapshot.world);
+    if (entry.kind === "choice") return upgradeDecision(entry.decision);
+    return true;
+  });
+}
+
 function replay(
   data: Record<string, unknown>,
   years = MAX_YEARS,
   revisions = MAX_REVISIONS,
 ): ReadResult {
+  if (
+    object(data.world) &&
+    data.world.schemaVersion === 3 &&
+    data.world.rulesVersion === 4 &&
+    !upgradeTimeline(data)
+  )
+    return bad;
   if (
     !object(data.world) ||
     data.world.schemaVersion !== SCHEMA_VERSION ||
@@ -168,6 +213,7 @@ function replay(
   const history = [...origin.history];
   if (!equal(data.history[0], history[0])) return bad;
   let current: Present = origin;
+  let modernDecisionSeen = false;
   // Only names and decision IDs are inputs. Recompute all numeric changes and snapshots.
   for (let i = 0; i < revision; i++) {
     const input: unknown = data.history[history.length];
@@ -189,6 +235,14 @@ function replay(
       const { eventId, choiceId } = input.decision.resolution;
       if (typeof eventId !== "string" || typeof choiceId !== "string") return bad;
       next = record(current, { type: "CHOOSE", eventId, choiceId });
+      if (input.decision.resolution.legacy === true) {
+        if (modernDecisionSeen || !next?.decision) return bad;
+        // Pre-v5 choices never started delayed effects. The fresh choice entry
+        // and the current decision share this resolution.
+        next.world = { ...next.world, consequences: [] };
+        next.decision.resolution.scheduled = [];
+        next.decision.resolution.legacy = true;
+      } else modernDecisionSeen = true;
     } else {
       if (current.world.tick >= tick) return bad;
       next = record(current, { type: "ADVANCE" });

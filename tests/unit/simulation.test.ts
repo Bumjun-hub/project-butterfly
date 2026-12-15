@@ -45,8 +45,9 @@ describe("world creation", () => {
     expect(second.stats).not.toBe(first.stats);
     expect(second.resources).not.toBe(first.resources);
     expect(first).toMatchObject({
-      schemaVersion: 3,
-      rulesVersion: 4,
+      schemaVersion: 4,
+      rulesVersion: 5,
+      consequences: [],
       seed: 0,
       tick: 0,
       revision: 0,
@@ -191,7 +192,7 @@ describe("command rejection", () => {
 
   it("rejects incompatible versions, invalid quantities and unsafe counter advances", () => {
     const world = createWorld(99);
-    for (const invalid of [{ schemaVersion: 2 }, { rulesVersion: 3 }, { rulesVersion: 5 }]) {
+    for (const invalid of [{ schemaVersion: 3 }, { rulesVersion: 4 }, { rulesVersion: 6 }]) {
       expect(executeCommand({ ...world, ...invalid } as WorldState, command)).toEqual({
         ok: false,
         error: "INCOMPATIBLE_WORLD",

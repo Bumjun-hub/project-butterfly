@@ -1,5 +1,5 @@
-import type { Resolution } from "@/engine";
-import { CORE_STATS, RESOURCES } from "@/engine/catalog";
+import { CONSEQUENCES, type Impact, type Resolution } from "@/engine";
+import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "@/engine/catalog";
 import { EFFECTS, TRAITS } from "@/engine/civilization";
 
 const quantities = [...CORE_STATS, ...RESOURCES];
@@ -19,17 +19,42 @@ export function Changes({ value }: { value: Resolution["civilization"] }) {
   return lines.length ? <span className="awards">{lines.join(" · ")}</span> : null;
 }
 
+export function Deltas({ changes }: { changes: Resolution["changes"] }) {
+  return (
+    <div className="deltas">
+      {Object.entries(changes).map(([key, value]) => (
+        <span className={value > 0 ? "positive" : "negative"} key={key}>
+          {label(key)} {value > 0 ? "+" : ""}
+          {value}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+export function ImpactResult({ impact }: { impact: Impact }) {
+  return (
+    <>
+      <strong>
+        {CONSEQUENCES[impact.source.kind].title} ·{" "}
+        {{ applied: "실현", cancelled: "중단", limited: "한도 도달" }[impact.status]}
+      </strong>
+      <p>{impact.reason}</p>
+      {impact.enabledAge && (
+        <p>
+          {CIVILIZATION_AGES.find((age) => age.id === impact.enabledAge)?.label} 진입 조건을
+          충족하는 데 기여했어요.
+        </p>
+      )}
+      {impact.status === "applied" ? <Deltas changes={impact.changes} /> : <p>지표 변화 없음</p>}
+    </>
+  );
+}
+
 export function Outcome({ resolution }: { resolution: Resolution }) {
   return (
     <>
-      <div className="deltas">
-        {Object.entries(resolution.changes).map(([key, value]) => (
-          <span className={value > 0 ? "positive" : "negative"} key={key}>
-            {label(key)} {value > 0 ? "+" : ""}
-            {value}
-          </span>
-        ))}
-      </div>
+      <Deltas changes={resolution.changes} />
       <Changes value={resolution.civilization} />
     </>
   );

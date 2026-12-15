@@ -1,9 +1,10 @@
 import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "./catalog";
 import { modifiers, refreshEffects, validCivilization } from "./civilization";
+import { type Impact, settleConsequences, validConsequences } from "./consequences";
 import { type Resolution, resolveChoice, scheduleEvent, validEvents } from "./events";
 import { isUint32 } from "./random";
 import { type AnnualBalance, settleResources } from "./resources";
-import { LIMITS, nextAge } from "./rules";
+import { AGES, LIMITS, nextAge } from "./rules";
 import { updateStats } from "./stats";
 import { RULES_VERSION, SCHEMA_VERSION, sampleWeather, type WorldState } from "./world";
 
@@ -40,6 +41,7 @@ export type CommandResult =
       readonly resolution: Resolution | null;
       /** Closing state immediately before the final year's event draw, when it produced an event. */
       readonly beforeEvent?: WorldState;
+      readonly impacts?: readonly Impact[];
     }
   | { readonly ok: false; readonly error: CommandError };
 
@@ -75,6 +77,7 @@ function validState(world: WorldState): boolean {
       return Number.isSafeInteger(value) && value >= 0 && value <= LIMITS[id];
     }) &&
     validCivilization(world) &&
+    validConsequences(world) &&
     validEvents(world)
   );
 }
@@ -84,11 +87,13 @@ function nextTick(world: WorldState) {
   const climate = sampleWeather(world.rngState);
   const bonuses = modifiers(world);
   const { resources, balance } = settleResources(world, climate.weather, bonuses);
-  const stats = updateStats(world, resources, balance, climate.weather, bonuses);
+  const annual = updateStats(world, resources, balance, climate.weather, bonuses);
+  const { stats, consequences, impacts } = settleConsequences(world, annual, resources);
   const next: WorldState = {
     ...world,
     ...climate,
     pendingEvent: null,
+    consequences,
     stats,
     resources,
     traits: [...world.traits],
@@ -97,7 +102,16 @@ function nextTick(world: WorldState) {
     revision: world.revision + 1,
     age: nextAge(world.age, stats, resources),
   };
-  return { next: { ...next, ...scheduleEvent(next) }, beforeDraw: next, balance };
+  // Attribute only gains on thresholds that the ordinary annual balance missed.
+  const gate = AGES[world.age].promotion;
+  if (gate && next.age !== world.age) {
+    const gates = ["technology", "economy", "stability"] as const;
+    for (const impact of impacts) {
+      if (gates.some((key) => annual[key] < gate[key] && (impact.changes[key] ?? 0) > 0))
+        impact.enabledAge = next.age;
+    }
+  }
+  return { next: { ...next, ...scheduleEvent(next) }, beforeDraw: next, balance, impacts };
 }
 
 export function executeCommand(world: WorldState, command: WorldCommand): CommandResult {
@@ -114,6 +128,7 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
 
   let next = world;
   let lastYear: AnnualBalance | null = null;
+  const impacts: Impact[] = [];
   switch (command.type) {
     case "ADVANCE": {
       const { ticks } = command;
@@ -128,17 +143,19 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
         const year = nextTick(next);
         next = year.next;
         lastYear = year.balance;
+        impacts.push(...year.impacts);
         if (i === ticks - 1 && next.pendingEvent) {
           const prior = year.beforeDraw;
           const beforeEvent = {
             ...prior,
+            consequences: prior.consequences.map((item) => ({ ...item })),
             stats: { ...prior.stats },
             resources: { ...prior.resources },
             traits: [...prior.traits],
             effects: { ...prior.effects },
             lastEventTicks: { ...prior.lastEventTicks },
           };
-          return { ok: true, world: next, lastYear, resolution: null, beforeEvent };
+          return { ok: true, world: next, lastYear, resolution: null, beforeEvent, impacts };
         }
       }
       break;
@@ -163,6 +180,7 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
       next = {
         ...world,
         name,
+        consequences: world.consequences.map((item) => ({ ...item })),
         revision: world.revision + 1,
         stats: { ...world.stats },
         resources: { ...world.resources },
@@ -176,7 +194,7 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
       return { ok: false, error: "INVALID_COMMAND" };
   }
 
-  return { ok: true, world: next, lastYear, resolution: null };
+  return { ok: true, world: next, lastYear, resolution: null, impacts };
 }
 
 /** Advance exactly one tick without an external command. */

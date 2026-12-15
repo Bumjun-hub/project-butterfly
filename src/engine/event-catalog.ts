@@ -13,6 +13,7 @@ interface Choice {
 
 export interface EventDefinition {
   id: string;
+  requiresCause?: boolean;
   category: string;
   title: string;
   description: string;
@@ -218,6 +219,104 @@ export const EVENTS = [
         risk: "연구와 숲 복원에 국고를 함께 쓴다.",
         unlocked: ({ traits }) => traits.includes("scholars"),
         actions: [research, forest],
+      },
+    ],
+  },
+  {
+    id: "workshop",
+    category: "technology",
+    requiresCause: true,
+    title: "손을 멈춘 장인들",
+    description:
+      "새 도구를 쓰는 작업장이 늘었다. 일감을 잃은 장인들이 광장에 모여 대책을 요구한다.",
+    significance: "기술 보급과 일자리",
+    priority: 2,
+    weight: 4,
+    cooldown: 10,
+    eligible: ({ stats }) => stats.technology >= 18 && stats.economy >= 32,
+    choices: [
+      {
+        id: "guild",
+        title: "장인들과 일감 배분을 협상한다",
+        risk: "거래가 잠시 느려진다.",
+        actions: [council],
+      },
+      {
+        id: "stalls",
+        title: "장인들에게 새 판매 공간을 마련한다",
+        risk: "시장 확대로 환경에 부담이 생긴다.",
+        actions: [market],
+      },
+      {
+        id: "training",
+        title: "장인에게 새 농법을 가르친다",
+        risk: "재교육에 국고를 쓴다.",
+        actions: [research],
+      },
+    ],
+  },
+  {
+    id: "cooperative",
+    category: "society",
+    requiresCause: true,
+    title: "공동 창고의 열쇠",
+    description: "마을 사람들이 공동 창고의 운영권을 두고 모였다. 누가 창고를 맡아야 할까?",
+    significance: "공동 자원의 관리",
+    priority: 2,
+    weight: 4,
+    cooldown: 9,
+    eligible: ({ stats, resources }) =>
+      stats.happiness >= 60 || resources.food * 2 < resources.population,
+    choices: [
+      {
+        id: "assembly",
+        title: "주민 회의를 열어 관리인을 뽑는다",
+        risk: "논의하는 동안 거래가 위축된다.",
+        actions: [council],
+      },
+      {
+        id: "dues",
+        title: "창고 유지비를 세금으로 걷는다",
+        risk: "추가 부담에 주민이 반발한다.",
+        actions: [levy],
+      },
+      {
+        id: "aid",
+        title: "취약한 가구부터 곡식을 나눈다",
+        risk: "다음 흉년에 쓸 비축량이 줄어든다.",
+        actions: [share],
+      },
+    ],
+  },
+  {
+    id: "watershed",
+    category: "land",
+    requiresCause: true,
+    title: "숲 아래의 물길",
+    description: "상류의 숲이 되살아났다. 하류 농민과 상인이 물길의 이용권을 두고 맞선다.",
+    significance: "물길 이용과 보전",
+    priority: 2,
+    weight: 4,
+    cooldown: 10,
+    eligible: ({ stats, weather }) => stats.environment >= 45 && weather === "clear",
+    choices: [
+      {
+        id: "ration",
+        title: "물을 나눠 쓰도록 제한한다",
+        risk: "장터의 생산과 민심이 위축된다.",
+        actions: [{ type: "REGULATE", target: "water" }],
+      },
+      {
+        id: "treaty",
+        title: "마을별 이용 시간을 협상한다",
+        risk: "거래 시간이 짧아진다.",
+        actions: [council],
+      },
+      {
+        id: "canal",
+        title: "농지까지 수로를 잇는다",
+        risk: "공사로 하천이 훼손된다.",
+        actions: [{ type: "BUILD", target: "irrigation" }],
       },
     ],
   },

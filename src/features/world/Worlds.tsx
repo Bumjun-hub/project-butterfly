@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { type Branch, branches, diff } from "@/engine";
+import { type Branch, branches, diff, CONSEQUENCES } from "@/engine";
+import { ImpactResult } from "./Outcome";
 import { CIVILIZATION_AGES } from "@/engine/catalog";
 import { EFFECTS, TRAITS } from "@/engine/civilization";
 import { Icon } from "./Icon";
@@ -25,7 +26,19 @@ function Markers({
           return (
             <div key={item.eventId}>
               <strong>{item.title}</strong>
+              {item.cause && (
+                <span>
+                  {item.cause.sourceTick}년 선택 · {CONSEQUENCES[item.cause.kind].title}
+                </span>
+              )}
               <span>{item.outcome}</span>
+            </div>
+          );
+        if (item.kind === "impact")
+          return (
+            <div key={item.impact.source.id}>
+              <span>{item.impact.source.sourceTick}년 선택</span>
+              <ImpactResult impact={item.impact} />
             </div>
           );
         if (item.kind === "age") return <div key="age">{ageOf(item.to)} 진입</div>;

@@ -1,0 +1,38 @@
+import { expect, test } from "@playwright/test";
+
+test("traces a delayed change back through a follow-up decision", async ({ page }, info) => {
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const dialog = page.getByRole("dialog");
+  await page.goto("/");
+  await button("새 세계").click();
+  await page.getByLabel("세계 시드").fill("0");
+  await button("세계 생성").click();
+  await button("다음 사건").click();
+  const study = dialog.getByRole("button", { name: /판매 대금/ });
+  await expect(study).toContainText("8년 판정 · 새 농법의 확산");
+  await study.click();
+  await expect(dialog).toContainText("안정이 40 이상");
+  await button("세계로 돌아가기").click();
+  await button("다음 사건").click();
+  await button("개입하지 않고 1년 진행").click();
+  await button("다음 사건").click();
+  await expect(dialog).toHaveAccessibleName("손을 멈춘 장인들");
+  await expect(dialog).toContainText("2년 선택에서 이어진 사건");
+  await dialog.getByRole("button", { name: /장인에게 새 농법/ }).click();
+  await button("연대기에서 나비효과 보기").click();
+  await dialog.getByRole("button", { name: /나비효과 2건 보기/ }).click();
+  const trail = dialog.getByRole("list", { name: "원인과 결과" });
+  await expect(trail).toContainText("창고를 채운 곡식");
+  await expect(trail).toContainText("기술 +4");
+  await expect(trail).toContainText("경제 +2");
+  await expect(trail).toContainText("21년 · 판정 예정");
+  expect(await dialog.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("consequences.png") });
+  await dialog.getByLabel("추적할 변화").selectOption({ index: 1 });
+  await expect(trail).toContainText("15년 · 후속 사건");
+  await button("새 농법의 확산까지 보기 →").click();
+  await expect(trail.getByRole("listitem")).toHaveCount(4);
+  await button("← 전체 기록").click();
+  await button("이 사건의 원인 보기").click();
+  await expect(trail).toContainText("장인에게 새 농법을 가르친다");
+});
