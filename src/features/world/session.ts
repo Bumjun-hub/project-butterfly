@@ -27,6 +27,7 @@ type Panel =
   | "branches"
   | "storage";
 export type GameSession = Multiverse & {
+  mapGeneration: number;
   panel: Panel | null;
   speed: Speed;
   running: boolean;
@@ -53,6 +54,7 @@ export function createSession() {
     function replace(timeline: Multiverse) {
       set({
         ...timeline,
+        mapGeneration: get().mapGeneration + 1,
         running: false,
         error: null,
         panel: timeline.world.pendingEvent ? "event" : null,
@@ -90,6 +92,7 @@ export function createSession() {
     }
     return {
       ...root(beginning(12345)),
+      mapGeneration: 0,
       fork: (eventId) => {
         const next = fork(get(), eventId);
         if (!next) return set({ error: "분기할 사건을 찾을 수 없어요." });
@@ -164,7 +167,14 @@ export function createSession() {
           error: null,
           ...(seed === undefined
             ? {}
-            : { year: null, decision: null, id: 0, forkPoint: null, others: [] }),
+            : {
+                year: null,
+                decision: null,
+                id: 0,
+                forkPoint: null,
+                others: [],
+                mapGeneration: get().mapGeneration + 1,
+              }),
         });
       },
     };

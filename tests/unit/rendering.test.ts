@@ -82,7 +82,7 @@ describe("3D island layers", () => {
     model.dispose();
   });
 
-  it("keeps four finite geometry buffers across a century and releases them, their shared material and shadow", () => {
+  it("keeps four finite static layers across a century and releases them, their shared material and shadow", () => {
     let world = initial;
     const model = createIslandScene();
     const observed = new Set<object>();

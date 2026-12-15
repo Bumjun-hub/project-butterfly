@@ -25,39 +25,47 @@ const plots: [number, number, number][] = [
   [-3.78, 3.15, 0.24],
 ];
 
-function house(m: Facets, roof: number, floors: number, level: number) {
+export type BuildingPart = "base" | "frame" | "walls" | "roof";
+export function house(m: Facets, roof: number, floors: number, level: number, part?: BuildingPart) {
   const h = 0.67 * floors;
-  m.box(0, 0, 0, 1.07, 0.13, 0.89, 0x908472);
-  m.box(0, 0.12, 0, 1, h - 0.12, 0.82, plaster);
-  for (const sign of [-1, 1]) {
-    const z = sign * 0.41;
-    m.tri(plaster, [-0.51, h, z], [0.51, h, z], [0, h + 0.54, z]);
-    const eave = sign * 0.62;
-    m.quad(
-      roof,
-      [eave, h - 0.04, -0.54],
-      [eave, h - 0.04, 0.54],
-      [0, h + 0.57, 0.54],
-      [0, h + 0.57, -0.54],
-    );
-    m.box(eave, h - 0.09, 0, 0.055, 0.072, 1.1, timber);
-    for (const side of [-1, 1])
-      m.box(sign * 0.479, 0.11, side * 0.394, 0.06, h - 0.06, 0.06, timber);
+  if (!part || part === "base") m.box(0, 0, 0, 1.07, 0.13, 0.89, 0x908472);
+  if (!part || part === "frame") {
+    for (const sign of [-1, 1])
+      for (const side of [-1, 1])
+        m.box(sign * 0.479, 0.11, side * 0.394, 0.06, h - 0.06, 0.06, timber);
+    for (let i = 0; i < floors; i++) m.box(0, i * 0.67 + 0.62, 0, 1.045, 0.06, 0.865, timber);
   }
-  m.box(0, h + 0.535, 0, 0.074, 0.074, 1.13, 0x8b472e);
-  m.box(-0.17, 0.12, 0.42, 0.235, 0.44, 0.053, timber);
-  for (let i = 0; i < floors; i++) {
-    m.box(0, i * 0.67 + 0.62, 0, 1.045, 0.06, 0.865, timber);
-    for (const x of [-0.51, 0.51]) m.box(x, i * 0.67 + 0.26, 0, 0.036, 0.25, 0.25, 0x364246);
-    m.box(0.235, i * 0.67 + 0.27, 0.43, 0.24, 0.24, 0.055, 0x473930);
-    m.box(0.235, i * 0.67 + 0.305, 0.46, 0.16, 0.16, 0.02, 0xffb235);
-    if (i > 0) m.box(-0.23, i * 0.67 + 0.27, 0.43, 0.22, 0.24, 0.05, slate);
+  if (!part || part === "walls") {
+    m.box(0, 0.12, 0, 1, h - 0.12, 0.82, plaster);
+    m.box(-0.17, 0.12, 0.42, 0.235, 0.44, 0.053, timber);
+    for (let i = 0; i < floors; i++) {
+      for (const x of [-0.51, 0.51]) m.box(x, i * 0.67 + 0.26, 0, 0.036, 0.25, 0.25, 0x364246);
+      m.box(0.235, i * 0.67 + 0.27, 0.43, 0.24, 0.24, 0.055, 0x473930);
+      m.box(0.235, i * 0.67 + 0.305, 0.46, 0.16, 0.16, 0.02, 0xffb235);
+      if (i > 0) m.box(-0.23, i * 0.67 + 0.27, 0.43, 0.22, 0.24, 0.05, slate);
+    }
   }
-  if (level > 0) {
-    m.box(0.32, h + 0.13, -0.24, 0.18, 0.54, 0.19, 0xb99a79);
-    m.box(0.32, h + 0.63, -0.24, 0.225, 0.085, 0.23, timber);
+  if (!part || part === "roof") {
+    for (const sign of [-1, 1]) {
+      const z = sign * 0.41;
+      m.tri(plaster, [-0.51, h, z], [0.51, h, z], [0, h + 0.54, z]);
+      const eave = sign * 0.62;
+      m.quad(
+        roof,
+        [eave, h - 0.04, -0.54],
+        [eave, h - 0.04, 0.54],
+        [0, h + 0.57, 0.54],
+        [0, h + 0.57, -0.54],
+      );
+      m.box(eave, h - 0.09, 0, 0.055, 0.072, 1.1, timber);
+    }
+    m.box(0, h + 0.535, 0, 0.074, 0.074, 1.13, 0x8b472e);
+    if (level > 0) {
+      m.box(0.32, h + 0.13, -0.24, 0.18, 0.54, 0.19, 0xb99a79);
+      m.box(0.32, h + 0.63, -0.24, 0.225, 0.085, 0.23, timber);
+    }
+    if (level >= 2) m.box(0, h + 0.06, 0.425, 0.17, 0.17, 0.035, slate);
   }
-  if (level >= 2) m.box(0, h + 0.06, 0.425, 0.17, 0.17, 0.035, slate);
 }
 
 function tower(m: Facets, height: number, color: number) {
@@ -76,17 +84,19 @@ function mill(m: Facets) {
   m.cone(0, 0, 0, 0.55, 0.34, 1.69, 0xffedc8, 10);
   m.cone(0, 1.64, 0, 0.53, 0, 0.61, 0xb64726, 10);
   m.box(0, 0, 0.49, 0.26, 0.46, 0.065, timber);
+  m.box(0, 1.39, 0.55, 0.22, 0.22, 0.16, timber);
+}
+export function sails(m: Facets) {
   for (let i = 0; i < 4; i++) {
     const a = (i * Math.PI) / 2 + 0.55;
     const p = (r: number, w: number): [number, number, number] => [
       r * Math.cos(a) - w * Math.sin(a),
-      1.5 + r * Math.sin(a) + w * Math.cos(a),
-      0.61,
+      r * Math.sin(a) + w * Math.cos(a),
+      0,
     ];
     m.quad(timber, p(0, -0.035), p(1.17, -0.035), p(1.17, 0.035), p(0, 0.035));
     m.quad(0xfff4d0, p(0.28, 0.035), p(1.16, 0.035), p(1.16, 0.26), p(0.28, 0.18));
   }
-  m.box(0, 1.39, 0.55, 0.22, 0.22, 0.16, timber);
 }
 
 function fields(m: Facets, advanced: boolean) {
@@ -104,21 +114,7 @@ function fields(m: Facets, advanced: boolean) {
   }
 }
 
-function villagers(m: Facets, count: number) {
-  const walkers = [
-    [1.21, 3.34, 0xbe4332],
-    [-1.43, 1.12, 0x276087],
-    [1.34, 0.96, 0x9f5330],
-    [-4.43, 1, 0x37796e],
-    [0.55, 2.39, 0x40569e],
-    [3.28, 0.33, 0xc04229],
-  ] as const;
-  for (const [x, z, color] of walkers.slice(0, count)) {
-    m.box(x, 0.03, z, 0.085, 0.15, 0.09, 0x533729);
-    m.cone(x, 0.14, z, 0.105, 0.077, 0.165, color, 6);
-    m.box(x, 0.3, z, 0.125, 0.13, 0.13, 0xe5a172);
-    m.cone(x, 0.414, z, 0.139, 0.061, 0.075, 0xf2bf60, 7);
-  }
+function supplies(m: Facets) {
   for (const x of [2.32, 2.67, 3.02]) {
     m.cone(x, 0, 3.25, 0.151, 0.15, 0.315, 0x985434, 8);
     m.cone(x, 0.215, 3.25, 0.16, 0.16, 0.04, 0x453939, 8);
@@ -128,21 +124,30 @@ function villagers(m: Facets, count: number) {
   for (const y of [0.13, 0.285]) m.box(-4.04, y, 2.81, 1.56, 0.067, 0.06, 0xbc804f);
 }
 
-export function settlement(seed: number, v: Landscape["village"]) {
-  const m = new Facets();
+export function homes(seed: number, v: Landscape["village"]) {
   const random = sampler(seed ^ 0x923267);
+  const roofs = [0xc04c27, 0xe67638, 0xab3b24, 0xd65525, 0xad5831];
+  return plots.slice(0, v.homes).map(([x, z, yaw], i) => ({
+    x,
+    z,
+    yaw,
+    color:
+      v.technology >= 2 && i % 3 === 0
+        ? slate
+        : element(roofs, Math.floor(random() * roofs.length)),
+    floors:
+      v.age === "urban" ? 2 + (i % 3 === 0 ? 1 : 0) : v.technology >= 2 && i % 2 === 0 ? 2 : 1,
+    size: 0.74 + random() * 0.18,
+  }));
+}
+export function settlement(seed: number, v: Landscape["village"], built = v.homes) {
+  const m = new Facets();
   const urban = v.age === "urban",
     advanced = v.age !== "settlement";
-  const roofs = [0xc04c27, 0xe67638, 0xab3b24, 0xd65525, 0xad5831];
   if (v.homes > 0) {
-    villagers(m, v.homes);
-    for (const [i, [x, z, yaw]] of plots.slice(0, v.homes).entries()) {
-      const color =
-        v.technology >= 2 && i % 3 === 0
-          ? slate
-          : element(roofs, Math.floor(random() * roofs.length));
-      const floors = urban ? 2 + (i % 3 === 0 ? 1 : 0) : v.technology >= 2 && i % 2 === 0 ? 2 : 1;
-      m.place(x, 0, z, yaw, 0.74 + random() * 0.18, () => house(m, color, floors, v.technology));
+    supplies(m);
+    for (const { x, z, yaw, color, floors, size } of homes(seed, v).slice(0, built)) {
+      m.place(x, 0, z, yaw, size, () => house(m, color, floors, v.technology));
     }
     m.place(0.26, 0, -0.43, 0.24, 1.25, () =>
       house(m, v.scholars ? slate : 0xc34122, advanced ? 2 : 1, 2),

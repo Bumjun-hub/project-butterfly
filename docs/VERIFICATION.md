@@ -1,5 +1,13 @@
 # 실행 검증 기록
 
+## Phase 10 이후 마을 애니메이션
+
+2026-12-15 Windows PowerShell에서 검증했다.
+
+- `npm run check` 종료 코드 0. Biome 97개 파일, 전체 및 엔진 타입 검사, Vitest 12개 파일 100개 테스트, Next.js 빌드, 프로덕션 Chromium 32개 통과.
+- `node_modules/.bin/playwright.cmd test --config playwright.active.config.ts`로 실행 중인 개발 서버에 연결해 32개 통과. 임시 설정은 제거했다.
+- 초기 동시 실행에서 관찰 검사 시간이 초과됐다. 그림자와 반복 렌더링 비용을 줄였으며, 사건 창을 통한 정지와 공사 재개를 검사하도록 시나리오를 조정했다. 최종 두 화면 크기에서 관찰과 준공, 모션 줄이기를 확인했다. 실제 모바일 기기나 GPU별 프레임 속도는 측정하지 않았다.
+
 ## Phase 10 나비효과
 
 2026-12-15 Windows PowerShell에서 검증했다.

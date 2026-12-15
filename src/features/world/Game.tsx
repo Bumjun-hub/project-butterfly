@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { useStore } from "zustand";
 import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "@/engine/catalog";
-import { describeCivilization, getPendingEvent, type WorldState } from "@/engine";
+import { describeCivilization, getPendingEvent } from "@/engine";
 import { paintIsland } from "@/rendering/island";
 import { landscape } from "@/rendering/landscape";
 import type { mountIsland, View } from "@/rendering/diorama";
@@ -12,7 +12,10 @@ import { Panel } from "./Panel";
 import "./game.css";
 
 const homeAngle = -12;
-function Island({ world }: { world: WorldState }) {
+function Island({ game }: { game: GameSession }) {
+  const { world, running, panel, mapGeneration } = game;
+  const [returnZoom, saveZoom] = useState<number | null>(null);
+  const watching = returnZoom !== null;
   const canvas = useRef<HTMLCanvasElement>(null);
   const [zoom, setZoom] = useState(1);
   const [angle, setAngle] = useState(homeAngle);
@@ -20,11 +23,24 @@ function Island({ world }: { world: WorldState }) {
   const drag = useRef<{ x: number; start: number; id: number } | null>(null);
   const [flat, setFlat] = useState(false);
   const renderer = useRef<ReturnType<typeof mountIsland>>(null);
-  const view = useRef<View>({ plan: landscape(world), zoom, angle, dragging });
+  const current = useMemo<View>(
+    () => ({
+      plan: landscape(world),
+      zoom,
+      angle,
+      dragging,
+      live: running || watching,
+      blocked: panel !== null,
+      generation: mapGeneration,
+      tick: world.tick,
+    }),
+    [world, zoom, angle, dragging, running, watching, panel, mapGeneration],
+  );
+  const view = useRef<View>(current);
   useEffect(() => {
-    view.current = { plan: landscape(world), zoom, angle, dragging };
+    view.current = current;
     renderer.current?.update(view.current);
-  }, [world, zoom, angle, dragging]);
+  }, [current]);
   useEffect(() => {
     const node = canvas.current;
     if (!node || flat) return;
@@ -55,6 +71,7 @@ function Island({ world }: { world: WorldState }) {
     paintIsland(ctx, world);
   }, [world, flat]);
   function reset() {
+    saveZoom(null);
     setZoom(1);
     setAngle(homeAngle + 360 * Math.round((angle - homeAngle) / 360));
   }
@@ -65,6 +82,7 @@ function Island({ world }: { world: WorldState }) {
         className={flat ? "flat-map" : "model-map"}
         data-view={flat ? "2d" : undefined}
         data-zoom={zoom}
+        data-close={!flat && zoom > 1.25 ? "true" : undefined}
         data-angle={flat ? 0 : angle}
         width="2000"
         height="1400"
@@ -109,6 +127,26 @@ function Island({ world }: { world: WorldState }) {
           <circle cx="50" cy="50" r="4" fill="#182728" />
         </svg>
       </div>
+      {!flat && (
+        <button
+          type="button"
+          className="observe"
+          aria-pressed={watching}
+          title="연도를 넘기지 않고 주민들의 일상을 가까이서 관찰해요"
+          onClick={() => {
+            if (returnZoom === null) {
+              saveZoom(zoom);
+              setZoom(Math.max(zoom, window.innerWidth <= 900 ? 2.25 : 1.75));
+            } else {
+              setZoom(returnZoom);
+              saveZoom(null);
+            }
+          }}
+        >
+          <Icon name={watching ? "fit" : "population"} size={17} />
+          {watching ? "관찰 종료" : "마을 관찰"}
+        </button>
+      )}
       <div className="zoom">
         {!flat && (
           <button
@@ -132,7 +170,7 @@ function Island({ world }: { world: WorldState }) {
         )}
         <button
           type="button"
-          disabled={zoom >= 1.75}
+          disabled={zoom >= (flat ? 1.75 : 2.75)}
           aria-label="지도 확대"
           onClick={() => setZoom(zoom + 0.25)}
         >
@@ -365,7 +403,7 @@ export function Game() {
         </div>
       </header>
       <div className={`seascape ${world.weather}`}>
-        <Island world={world} />
+        <Island game={game} />
         <Overview game={game} />
         <Clock game={game} />
       </div>

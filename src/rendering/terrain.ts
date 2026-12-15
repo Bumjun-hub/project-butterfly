@@ -79,7 +79,7 @@ function river(m: Facets) {
   }
 }
 
-function sailboat(m: Facets) {
+export function sailboat(m: Facets) {
   const hull = (level: number, size: number) =>
     ring(8, (a) => [Math.cos(a) * size, level, Math.sin(a) * size * 0.39]);
   m.join(hull(0, 0.53), hull(0.27, 0.86), 0x6c4134);
@@ -101,8 +101,6 @@ function harbor(m: Facets) {
         m.cone(x, y + 0.19, z, 0.08, 0.08, 0.04, 0xe1bd7b);
       }
   }
-  m.place(3.19, sea, 7.31, -0.55, 1.09, () => sailboat(m));
-  m.place(-7.96, sea, 3.89, 0.54, 0.86, () => sailboat(m));
 }
 
 function coastline(seed: number) {
