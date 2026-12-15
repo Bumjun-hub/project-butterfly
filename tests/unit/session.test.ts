@@ -75,14 +75,11 @@ describe("browser game session", () => {
         world: { tick: 2, pendingEvent: "harvest" },
       });
       game.choose(getState().world, "0-2-harvest", "study");
-      game.open(null);
-      game.toggle();
+      expect(getState()).toMatchObject({ running: true, panel: null, speed, month: 0 });
       for (let i = 0; i < 36; i++) game.tick(getState().world, getState().month);
-      expect(getState().world.tick).toBe(5);
+      expect(getState()).toMatchObject({ running: false, panel: "event", world: { tick: 5 } });
       game.choose(getState().world, "0-5-market", "academy");
-      game.open(null);
       game.setStop(false);
-      game.toggle();
       for (let i = 0; i < 995 * 12; i++) game.tick(getState().world, getState().month);
       expect(getState().world.tick).toBe(1000);
       return getState().world;
@@ -148,11 +145,19 @@ describe("browser game session", () => {
     expect(getState().world).toBe(first);
     game.choose(first, "0-2-harvest", "invalid");
     expect(getState().world).toBe(first);
+    expect(getState()).toMatchObject({ running: false, panel: "event" });
     game.choose(first, "0-2-harvest", "study");
     const resolved = getState().world;
+    expect(getState()).toMatchObject({ running: true, panel: null, error: null });
+    game.tick(first, 0);
+    expect(getState().month).toBe(0);
+    game.tick(resolved, 0);
+    expect(getState().month).toBe(1);
     game.choose(first, "0-2-harvest", "study");
     expect(getState().world).toBe(resolved);
     expect(resolved.resources.treasury).toBe(45);
+    game.open("result");
+    expect(getState()).toMatchObject({ running: false, panel: "result" });
     game.open(null);
     game.advance("next");
     const second = getState().world;

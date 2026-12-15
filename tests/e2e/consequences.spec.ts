@@ -11,6 +11,7 @@ test("traces a delayed change back through a follow-up decision", async ({ page 
   const study = dialog.getByRole("button", { name: /판매 대금/ });
   await expect(study).toContainText("8년 판정 · 새 농법의 확산");
   await study.click();
+  await page.getByRole("button", { name: /결과 보기/ }).click();
   await expect(dialog).toContainText("안정이 40 이상");
   await button("세계로 돌아가기").click();
   await button("다음 사건").click();
@@ -19,6 +20,7 @@ test("traces a delayed change back through a follow-up decision", async ({ page 
   await expect(dialog).toHaveAccessibleName("손을 멈춘 장인들");
   await expect(dialog).toContainText("2년 선택에서 이어진 사건");
   await dialog.getByRole("button", { name: /장인에게 새 농법/ }).click();
+  await page.getByRole("button", { name: /결과 보기/ }).click();
   await button("연대기에서 나비효과 보기").click();
   await dialog.getByRole("button", { name: /나비효과 2건 보기/ }).click();
   const trail = dialog.getByRole("list", { name: "원인과 결과" });

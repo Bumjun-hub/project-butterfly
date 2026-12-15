@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
   await button(page, "세계 생성").click();
   await button(page, "다음 사건").click();
   await page.getByRole("button", { name: /판매 대금/ }).click();
-  await page.keyboard.press("Escape");
+  await button(page, "일시정지").click();
   await button(page, "다음 사건").click();
   await expect(page.getByRole("dialog")).toHaveAccessibleName("새 장터의 청원");
 });
@@ -22,7 +22,6 @@ test("rewinds a decision after confirmation and replaces only the active future"
 }, testInfo) => {
   const dialog = page.getByRole("dialog");
   await page.getByRole("button", { name: /농업 연구소/ }).click();
-  await page.keyboard.press("Escape");
   await button(page, "연대기").click();
   const harvest = dialog.getByRole("listitem").filter({ hasText: "창고를 채운 곡식" });
   await expect(harvest).toContainText("기술 +3");
@@ -36,7 +35,6 @@ test("rewinds a decision after confirmation and replaces only the active future"
   await button(page, "이 시점 복원").click();
   await expect(dialog).toHaveAccessibleName("창고를 채운 곡식");
   await page.getByRole("button", { name: /주민에게 곡식을/ }).click();
-  await page.keyboard.press("Escape");
   await expect(page.locator(".date strong")).toHaveText("2년");
   await button(page, "연대기").click();
   await expect(harvest).toContainText("주민에게 곡식을 나눈다");
@@ -70,8 +68,7 @@ test("persists a pending event across reload, export and file import, rejecting 
   await load.click();
   await expect(dialog).toHaveAccessibleName("새 장터의 청원");
   await page.getByRole("button", { name: /농업 연구소/ }).click();
-  await expect(dialog).toContainText("자연과의 공존 획득");
-  await page.keyboard.press("Escape");
+  await expect(page.locator(".recap")).toContainText("자연과의 공존 획득");
   await storage.click();
   const input = page.getByLabel("파일 불러오기");
   await input.setInputFiles({

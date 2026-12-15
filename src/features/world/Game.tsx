@@ -9,6 +9,7 @@ import type { mountIsland, View } from "@/rendering/diorama";
 import { Butterfly, Icon } from "./Icon";
 import { createSession, type GameSession, SPEEDS } from "./session";
 import { Panel } from "./Panel";
+import { Outcome } from "./Outcome";
 import "./game.css";
 
 const homeAngle = -12;
@@ -325,23 +326,53 @@ function Overview({ game }: { game: GameSession }) {
   );
 }
 
+function DecisionNotice({ game }: { game: GameSession }) {
+  const { decision } = game;
+  const [expanded, setExpanded] = useState(
+    () => game.running && decision?.year === game.world.tick,
+  );
+  useEffect(() => {
+    if (!expanded) return;
+    const timer = window.setTimeout(() => setExpanded(false), 6000);
+    return () => window.clearTimeout(timer);
+  }, [expanded]);
+  if (!decision) return null;
+  return (
+    <button type="button" className="notice recap" onClick={() => game.open("result")}>
+      <Icon name="sparkle" size={17} />
+      <span>
+        <strong>
+          {decision.year}년 · {decision.choice}
+        </strong>
+        {expanded && <Outcome resolution={decision.resolution} />}
+      </span>
+      <span className="recap-link">
+        결과 보기
+        <Icon name="arrow" size={15} />
+      </span>
+    </button>
+  );
+}
+
 function Clock({ game }: { game: GameSession }) {
   const { world, running, speed, toggle, advance, setSpeed, open, decision } = game;
   const pending = getPendingEvent(world);
   return (
     <section className="clock" aria-label="시간 조작">
-      {pending ? (
-        <button type="button" className="notice" onClick={() => open("event")}>
-          <Icon name="sparkle" />
-          {pending.title} · 선택하기
-          <Icon name="arrow" />
-        </button>
-      ) : decision ? (
-        <button type="button" className="notice recap" onClick={() => open("result")}>
-          {decision.year}년 · {decision.choice}
-          <Icon name="arrow" size={16} />
-        </button>
-      ) : null}
+      <div aria-live="polite" aria-atomic="true">
+        {pending ? (
+          <button type="button" className="notice" onClick={() => open("event")}>
+            <Icon name="sparkle" />
+            {pending.title} · 선택하기
+            <Icon name="arrow" />
+          </button>
+        ) : decision ? (
+          <DecisionNotice
+            key={`${game.mapGeneration}-${decision.resolution.eventId}`}
+            game={game}
+          />
+        ) : null}
+      </div>
       {!game.panel && game.error && <p role="alert">{game.error}</p>}
       <div className="timeline">
         <div className="date">

@@ -165,8 +165,8 @@ export function createSession() {
           world: result.world,
           decision: result.decision,
           history: [...get().history, ...result.entries],
-          panel: "result",
-          running: false,
+          panel: null,
+          running: true,
           error: null,
         });
       },

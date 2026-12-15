@@ -78,6 +78,7 @@ function Event({ game }: { game: GameSession }) {
         </p>
       )}
       <p>{event.description}</p>
+      <p className="choice-playback">선택하면 {game.speed}배속으로 시간이 바로 흘러요.</p>
       <div className="choices">
         {event.choices.map((choice) => (
           <button
@@ -209,8 +210,9 @@ function Contents({ game }: { game: GameSession }) {
             사건 발생 시 자동 정지
           </label>
           <p>
-            끄면 자동 진행 중에 선택하지 않은 사건은 이듬해 사라져요. 창을 닫거나 다른 탭으로
-            이동하면 시간이 멈춰요.
+            선택하면 현재 배속으로 시간이 바로 흘러요. 시간 조작 위의 ‘결과 보기’를 누르면 잠시
+            멈추고 자세한 변화를 볼 수 있어요. 자동 정지를 끄면 보류한 사건은 이듬해 사라져요. 다른
+            탭으로 이동하면 시간이 멈춰요.
           </p>
           <h3>섬 지도</h3>
           <p>

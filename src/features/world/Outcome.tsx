@@ -21,14 +21,14 @@ export function Changes({ value }: { value: Resolution["civilization"] }) {
 
 export function Deltas({ changes }: { changes: Resolution["changes"] }) {
   return (
-    <div className="deltas">
+    <span className="deltas">
       {Object.entries(changes).map(([key, value]) => (
         <span className={value > 0 ? "positive" : "negative"} key={key}>
           {label(key)} {value > 0 ? "+" : ""}
           {value}
         </span>
       ))}
-    </div>
+    </span>
   );
 }
 

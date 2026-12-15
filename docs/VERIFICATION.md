@@ -1,5 +1,15 @@
 # 실행 검증 기록
 
+## Phase 10 이후 사건 선택과 자동 재생
+
+2026-12-15 Windows PowerShell에서 검증했다.
+
+- `npm run check` 종료 코드 0. Biome 98개 파일, 전체 및 엔진 타입 검사, Vitest 12개 파일 105개 테스트, Next.js 빌드, 프로덕션 Chromium 38개 통과.
+- `node_modules/.bin/playwright.cmd test --config playwright.active.config.ts tests/e2e/play.spec.ts tests/e2e/archive.spec.ts tests/e2e/branches.spec.ts tests/e2e/consequences.spec.ts --trace off`로 개발 서버의 Chromium 검사 18개 통과. 임시 설정은 제거했다.
+- 1280×720과 390×844에서 시드 0의 풍작 사건에 농법 연구를 선택했다. 창이 닫히고 2배속으로 2년 2월에 도달한 화면에서 기술 +3, 식량 −30, 국가 재정 −8과 획득한 특성을 확인했다. ‘결과 보기’로 상세 내역에 진입한 뒤에는 시간이 멈춰 있었다.
+- 개발 서버 검사와 단위 테스트를 동시에 실행했을 때 10만 틱 경계 시드 검사가 5초 제한을 초과했다. 테스트 제한과 시뮬레이션 규칙을 유지하고 검사를 순차 실행했다.
+- 개발 서버의 별도 임시 검사에서 5배속으로 2년 풍작 선택 후 요약이 접혀도 ‘결과 보기’와 재생 상태가 유지되고 5년 1월 새 장터 사건에서 자동으로 멈추는 것을 확인했다. 검사와 임시 설정은 제거했다.
+
 ## Phase 10 이후 동작 줄이기와 마을 움직임
 
 2026-12-15 Windows PowerShell에서 검증했다.

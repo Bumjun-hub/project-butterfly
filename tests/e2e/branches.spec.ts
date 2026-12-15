@@ -18,7 +18,7 @@ test("keeps the original decision, compares outcomes and switches after reloadin
   await button(page, "세계 생성").click();
   await button(page, "다음 사건").click();
   await page.getByRole("button", { name: /판매 대금/ }).click();
-  await page.keyboard.press("Escape");
+  await button(page, "일시정지").click();
   const original = await page.locator(".treasury strong").innerText();
   await button(page, "연대기").click();
   await page.screenshot({ path: info.outputPath("fork.png") });
@@ -26,7 +26,7 @@ test("keeps the original decision, compares outcomes and switches after reloadin
   const dialog = page.getByRole("dialog");
   await expect(dialog).toHaveAccessibleName("창고를 채운 곡식");
   await page.getByRole("button", { name: /주민에게 곡식을/ }).click();
-  await page.keyboard.press("Escape");
+  await button(page, "일시정지").click();
   await expect(page.locator(".treasury strong")).not.toHaveText(original);
   await button(page, "세계 이름 변경").click();
   await page.getByLabel("세계 이름", { exact: true }).fill("새벽 섬");
@@ -76,7 +76,7 @@ test("exports a family, preserves its fork points and lets the player pick a sib
   await button(page, "세계 생성").click();
   await button(page, "다음 사건").click();
   await page.getByRole("button", { name: /판매 대금/ }).click();
-  await page.keyboard.press("Escape");
+  await button(page, "일시정지").click();
   await button(page, "다음 사건").click();
   await page.keyboard.press("Escape");
   await button(page, "연대기").click();
@@ -89,7 +89,7 @@ test("exports a family, preserves its fork points and lets the player pick a sib
   await expect(event("창고를 채운 곡식")).toContainText("분기점 보존");
   await event("창고를 채운 곡식").getByRole("button", { name: "평행세계 만들기" }).click();
   await page.getByRole("button", { name: /주민에게 곡식을/ }).click();
-  await page.keyboard.press("Escape");
+  await button(page, "일시정지").click();
   await button(page, "저장 및 불러오기").click();
   const downloading = page.waitForEvent("download");
   await button(page, "파일로 저장").click();

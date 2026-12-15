@@ -587,9 +587,58 @@
   max-width: 100%;
   white-space: normal;
 }
+.deltas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 13px;
+  margin: 10px 0;
+}
 .clock .recap {
+  max-width: min(500px, 100%);
+  border: 1px solid #e2c07c66;
+  background: linear-gradient(155deg, #203431fa, #101e20fa);
+  padding: 10px 14px;
+  gap: 12px;
   font-size: 12px;
-  color: #c9d3cc;
+  text-align: left;
+  color: var(--ink);
+}
+.recap .deltas {
+  margin: 4px 0 0;
+  gap: 2px 10px;
+  font-size: 12px;
+}
+.recap svg,
+.recap .awards,
+.recap-link {
+  color: var(--brass);
+}
+.recap .awards {
+  display: block;
+  margin-top: 3px;
+}
+.recap-link {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+.world-panel .choice-playback {
+  color: var(--brass);
+  font-size: 13px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .recap .deltas,
+  .recap .awards {
+    animation: reveal-outcome 320ms ease-out;
+  }
+}
+@keyframes reveal-outcome {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
 }
 .game .world-panel {
   width: min(92vw, 520px);
@@ -740,13 +789,6 @@
 }
 .choices strong {
   font-size: 15px;
-}
-.deltas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  font-size: 13px;
-  margin: 10px 0;
 }
 .positive {
   color: #a1d7ae;
