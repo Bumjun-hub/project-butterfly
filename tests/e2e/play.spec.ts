@@ -119,6 +119,10 @@ test("stops at harvest, applies a decision once and unlocks the academy", async 
   await expect(modal).toHaveAccessibleName("창고를 채운 곡식");
   await expect(modal).toContainText("식량 −30");
   const study = modal.getByRole("button", { name: /곡식을 팔아 새 농법 연구하기/ });
+  const art = study.locator(".choice-art");
+  await expect(art).toHaveAttribute("src", "/choices/harvest-study.webp");
+  await expect(art).toHaveAttribute("alt", "");
+  await expect(art).toHaveJSProperty("naturalWidth", 144);
   await expect(study.locator(".choice-summary")).toContainText("국가 재정 −8");
   await expect(study.locator(".risk")).toContainText("주의");
   expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

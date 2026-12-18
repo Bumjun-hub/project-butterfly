@@ -1500,12 +1500,32 @@
   gap: 10px;
   margin-top: 18px;
 }
+.choice-art {
+  position: absolute;
+  width: 80px;
+  height: auto;
+  left: 15px;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 3px #001512aa);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .choice-art {
+    transition: scale 180ms ease-out;
+  }
+  .choices button:is(:hover, :focus-visible) .choice-art {
+    scale: 1.06;
+  }
+}
 .choices button {
+  position: relative;
+  min-height: 106px;
   border: 1px solid var(--rule);
   border-radius: 6px;
   background: linear-gradient(115deg, #233b38, #101f20 75%);
   box-shadow: inset 3px 0 #aa8b57;
-  padding: 13px 16px;
+  padding: 13px 16px 13px 110px;
   display: block;
   min-width: 0;
   text-align: left;
@@ -1764,6 +1784,18 @@
   .clock .notice {
     margin: 0 auto 10px;
     padding: 9px 11px;
+  }
+  .choice-art {
+    position: static;
+    translate: none;
+    float: left;
+    width: clamp(40px, 12vw, 50px);
+    margin: 0 10px 4px 0;
+  }
+  .choice-summary {
+    flex-direction: column;
+    justify-content: center;
+    min-height: 50px;
   }
   .choices button {
     padding: 12px;

@@ -1,6 +1,7 @@
 import { WORKPLACES, type Landmark } from "@/engine/workplaces";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { EventLandscape } from "./EventLandscape";
 import { CONSEQUENCES, describeCivilization, getPendingEvent } from "@/engine";
 import { CORE_STATS } from "@/engine/catalog";
@@ -117,6 +118,16 @@ function Event({ game }: { game: GameSession }) {
             key={choice.id}
             onClick={() => game.choose(game.world, event.eventId, choice.id)}
           >
+            <Image
+              className="choice-art"
+              alt=""
+              src={`/choices/${event.definitionId}-${choice.id}.webp`}
+              width={80}
+              height={80}
+              unoptimized
+              loading="eager"
+              draggable={false}
+            />
             <span className="choice-summary">
               <strong>{choice.prompt}</strong>
               <span className="deltas">
