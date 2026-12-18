@@ -1,21 +1,25 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const errors = new WeakMap<Page, string[]>();
-test.beforeEach(async ({ page }) => {
+test.beforeEach(({ page }) => {
   const log: string[] = [];
   errors.set(page, log);
   page.on("pageerror", (error) => log.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error") log.push(message.text());
   });
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: "첫 정착지" })).toBeVisible();
 });
 test.afterEach(({ page }) => {
   expect(errors.get(page)).toEqual([]);
 });
 
+async function openGame(page: Page) {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "첫 정착지" })).toBeVisible();
+}
+
 async function newWorld(page: Page) {
+  await openGame(page);
   await page.getByRole("button", { name: "게임 메뉴" }).click();
   await page.getByRole("button", { name: "새 세계" }).click();
   await page.getByLabel("세계 이름", { exact: true }).fill("나래");
@@ -31,6 +35,7 @@ async function newWorld(page: Page) {
 test("shows a responsive island, progresses one year, and exposes annual accounts", async ({
   page,
 }, testInfo) => {
+  await openGame(page);
   await expect(page.getByRole("img", { name: /섬 지도 · 인구 100명/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "자동 진행" })).toBeVisible();
   await expect(page.locator(".indicator")).toHaveCount(0);
@@ -103,22 +108,50 @@ test("stops at harvest, applies a decision once and unlocks the academy", async 
 });
 
 test("pauses, changes speed, skips an event and supports uninterrupted play", async ({ page }) => {
+  // Drive the actual monthly timers independently of WebGL frame throughput on CI.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await newWorld(page);
+  const year = page.locator(".calendar strong");
+  const month = page.locator(".calendar b");
   await page.getByRole("button", { name: "다음 사건" }).click();
   await page.getByRole("button", { name: /개입하지 않고/ }).click();
-  await expect(page.locator(".calendar strong")).toHaveText("2년");
-  await expect(page.locator(".calendar b")).toHaveText("2월");
+  await expect(year).toHaveText("2년");
+  await expect(month).toHaveText("2월");
   await page.getByRole("button", { name: "1개월 진행" }).click();
-  await expect(page.locator(".calendar b")).toHaveText("3월");
+  await expect(month).toHaveText("3월");
   await page.getByRole("button", { name: "게임 메뉴" }).click();
   await page.getByRole("button", { name: "플레이 도움말" }).click();
   await page.getByRole("checkbox").uncheck();
   await page.keyboard.press("Escape");
+  await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
   await page.getByRole("button", { name: "2배속" }).click();
   await page.getByRole("button", { name: "자동 진행" }).click();
+  await page.clock.runFor(499);
+  await expect(month).toHaveText("3월");
+  await page.clock.runFor(1);
+  await expect(month).toHaveText("4월");
   await page.getByRole("button", { name: "5배속" }).click();
-  await expect(page.locator(".date strong")).toHaveText(/^(?:[6-9]|\d{2,})년$/, { timeout: 15000 });
+  await page.clock.runFor(199);
+  await expect(month).toHaveText("4월");
+  await page.clock.runFor(1);
+  await expect(month).toHaveText("5월");
+
+  // Reach the market event in year 5, then keep playing through the year.
+  await page.clock.runFor(32 * 200);
+  await expect(year).toHaveText("5년");
+  await expect(month).toHaveText("1월");
+  const market = page.getByRole("button", { name: /새 장터의 청원/ });
+  await expect(market).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.clock.runFor(12 * 200);
+  await expect(year).toHaveText("6년");
+  await expect(month).toHaveText("1월");
+  await expect(market).toHaveCount(0);
   await page.getByRole("button", { name: "일시정지" }).click();
+  await page.clock.runFor(1000);
+  await expect(year).toHaveText("6년");
+  await expect(month).toHaveText("1월");
   await expect(page.getByRole("button", { name: "자동 진행" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

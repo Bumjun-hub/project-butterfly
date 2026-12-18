@@ -1,5 +1,13 @@
 # 실행 검증 기록
 
+## 2026-12-18 · GitHub Actions 연속 진행 검사
+
+- [커밋 3d595e7의 실패 로그](https://github.com/Bumjun-hub/project-butterfly/actions/runs/49599083342/job/152737066395)에서 데스크톱 Chromium의 연속 진행 검사만 실패했다. 첫 실행과 재시도 모두 15초 안에 5년까지 도달했다. 6년 도달까지 걸리는 실제 시간은 실행 환경에 따라 달라진다.
+- 연속 진행 검사에서 동작 줄이기를 적용하고 페이지를 열기 전에 가상 시계를 설치했다. 플레이어와 같은 버튼으로 진행하고 화면에 표시된 달력과 사건을 읽는다. 엔진, 게임 타이머, 공통 제한 시간과 재시도 횟수는 유지했다.
+- Windows에서 `npm.cmd run test:e2e:dev -- tests/e2e/play.spec.ts -g "pauses, changes speed" --workers=2 --reporter=list`로 두 화면에서 통과했다. 이후 장터 알림 검사도 추가했다.
+- 최종 `npm run check`에서 린트, 전체 및 엔진 타입 검사, 단위 테스트 105개, 빌드와 프로덕션 브라우저 검사 40개가 모두 통과했다.
+- `npm.cmd run test:e2e -- tests/e2e/play.spec.ts -g "pauses, changes speed" --repeat-each=3 --retries=0 --workers=2 --reporter=list --output build/clock-repeat`로 재시도 없이 6회 모두 통과했다.
+
 ## Phase 10 이후 마을 중심 플레이 화면
 
 2026-12-15 Windows PowerShell과 Chromium에서 검증했다.
