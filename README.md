@@ -132,6 +132,8 @@ npm run start
 
 ## 검증 명령
 
+로컬에서는 PC 부하를 줄이기 위해 단위 테스트와 브라우저 검사를 각각 워커 하나로 실행합니다. 전체 검사 시간은 길어질 수 있습니다. 지도 해상도 조절만 확인할 때는 `npm test -- tests/unit/resolution.test.ts`로 브라우저와 빌드 없이 검사할 수 있습니다.
+
 처음 E2E를 실행할 때 Chromium을 설치합니다. Linux CI는 `npx playwright install --with-deps chromium`을 사용합니다.
 
 ```powershell

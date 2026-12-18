@@ -17,6 +17,7 @@ import { atmosphere } from "./atmosphere";
 import { daylight } from "./daylight";
 import type { Point } from "./geometry";
 import { precipitation, seasonOf, taskFor, type Landscape, type LightMode } from "./landscape";
+import { adaptiveResolution } from "./resolution";
 import { seasonalLayer } from "./seasons";
 import { villageLife } from "./life";
 import { meadow, terrain } from "./terrain";
@@ -166,7 +167,6 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
   const context = canvas.getContext("webgl2", {
     alpha: true,
     antialias: true,
-    powerPreference: "low-power",
   });
   if (!context) return null;
   const renderer = new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
@@ -201,8 +201,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     centerZ = 0.3,
     centerY = 0.08,
     task = "";
-  let slowFrames = 0,
-    preview = false;
+  const resolution = adaptiveResolution();
   function draw(time: number) {
     frame = 0;
     if (!width || !height || document.hidden) return;
@@ -245,14 +244,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const weather = precipitation(target.plan.weather, month);
     const fading = model.effects.update(weather, delta, reset || reduced, moving);
     if (canvas.dataset.weather !== weather) canvas.dataset.weather = weather;
-    // Drop resolution only during slow animation. Paused views always use full detail.
-    if (!moving) slowFrames = 0;
-    else if (!preview) slowFrames = elapsed > 80 ? slowFrames + 1 : 0;
-    const slow = slowFrames >= 3;
-    if (preview !== slow) {
-      preview = slow;
-      sizeBuffer();
-    }
+    if (resolution.sample(elapsed, moving)) sizeBuffer();
     if (moving) {
       burst = Math.max(0, burst - delta);
       if (model.animate(delta)) renderer.shadowMap.needsUpdate = true;
@@ -353,12 +345,10 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     request();
   }
   function sizeBuffer() {
-    const scale = Math.min(
-      1.75,
-      window.devicePixelRatio,
-      Math.sqrt((preview ? 900000 : 2200000) / (width * height)),
-    );
-    renderer.setSize(Math.round(width * scale), Math.round(height * scale), false);
+    const scale = resolution.scale(width, height, window.devicePixelRatio);
+    const w = Math.round(width * scale);
+    const h = Math.round(height * scale);
+    if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
   }
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
