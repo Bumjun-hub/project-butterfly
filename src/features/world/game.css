@@ -755,8 +755,15 @@
   grid-template-columns: 1fr 1fr;
   gap: 0 20px;
 }
+.work-ledger {
+  grid-template-columns: 1fr;
+}
+.work-ledger dd {
+  text-align: right;
+}
 .ledger div {
   display: flex;
+  gap: 6px;
   justify-content: space-between;
   padding: 13px 0;
   border-top: 1px solid var(--rule);

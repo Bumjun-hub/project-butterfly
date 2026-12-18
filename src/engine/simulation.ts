@@ -1,3 +1,4 @@
+import { WORKPLACES } from "./workplaces";
 import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "./catalog";
 import { modifiers, refreshEffects, validCivilization } from "./civilization";
 import { afterOffer, type Impact, settleConsequences, validConsequences } from "./consequences";
@@ -83,6 +84,14 @@ function validState(world: WorldState): boolean {
       const value = world.resources?.[id];
       return Number.isSafeInteger(value) && value >= 0 && value <= LIMITS[id];
     }) &&
+    Array.isArray(world.buildings) &&
+    world.buildings.length <= Object.keys(WORKPLACES).length &&
+    new Set(world.buildings).size === world.buildings.length &&
+    world.buildings.every((id) => typeof id === "string" && Object.hasOwn(WORKPLACES, id)) &&
+    (world.legacyThrough === undefined ||
+      (Number.isSafeInteger(world.legacyThrough) &&
+        world.legacyThrough > 0 &&
+        world.legacyThrough <= world.tick)) &&
     validCivilization(world) &&
     validConsequences(world) &&
     validEvents(world)
@@ -104,6 +113,7 @@ function nextTick(world: WorldState) {
     stats,
     resources,
     traits: [...world.traits],
+    buildings: [...world.buildings],
     effects: refreshEffects({ effects: world.effects, tick: world.tick + 1, stats, resources }),
     tick: world.tick + 1,
     revision: world.revision + 1,
@@ -159,6 +169,7 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
             stats: { ...prior.stats },
             resources: { ...prior.resources },
             traits: [...prior.traits],
+            buildings: [...prior.buildings],
             effects: { ...prior.effects },
             lastEventTicks: { ...prior.lastEventTicks },
           };
@@ -205,6 +216,7 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
         resources: { ...world.resources },
         lastEventTicks: { ...world.lastEventTicks },
         traits: [...world.traits],
+        buildings: [...world.buildings],
         effects: { ...world.effects },
       };
       break;

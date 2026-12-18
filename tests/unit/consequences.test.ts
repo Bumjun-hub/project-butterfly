@@ -213,7 +213,8 @@ describe("causal history", () => {
     if (!split) throw new Error("missing fork");
     function oldSave(t: Timeline) {
       return JSON.stringify(JSON.parse(encodeSave(t)), (key, value: unknown) => {
-        if (key === "scheduled" || key === "consequences") return undefined;
+        if (key === "buildings" || key === "work" || key === "scheduled" || key === "consequences")
+          return undefined;
         return key === "schemaVersion" ? 3 : key === "rulesVersion" ? 4 : value;
       });
     }

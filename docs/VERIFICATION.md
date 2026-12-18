@@ -1,5 +1,11 @@
 # 실행 검증 기록
 
+## 2026-12-18 · 건물과 주민의 생산 기여
+
+- npm.cmd run lint, npm.cmd run typecheck, npm.cmd test를 실행했다. 20개 파일에서 131개 검사가 통과했다. 맑은 해와 강수, 일손 부족, 실제 부패량 상한, 목표와 연구 한도, 저장 변조와 이전 규칙 재생을 검사했다.
+- 변경 전 컴파일한 엔진으로 만든 규칙 5 평행세계 저장을 새 엔진에서 읽어 학당 복원을 확인했다. 선택 없는 시드 12345와 42의 100년 후 시대, 인구, 식량, 재정, 환경은 README와 일치했다.
+- 개발 서버에서 Chromium 한 개로 390×844, 동작 줄이기 설정으로 시드 0의 2년 풍년 판매를 선택했다. 3년 결산에 세입 15와 상인 기여 +3을 확인했다. 프로덕션 빌드와 전체 E2E는 생략했다.
+
 ## 2026-12-18 · 전담 주민과 일터 추적
 
 - 변경한 TypeScript 파일의 Biome 검사, CSS 린트와 `tsc --noEmit`을 통과했다. `npm.cmd test -- tests/unit/workers.test.ts tests/unit/landmarks.test.ts tests/unit/routine.test.ts tests/unit/life.test.ts tests/unit/rendering.test.ts`에서 5개 파일 25개 검사가 통과했다.

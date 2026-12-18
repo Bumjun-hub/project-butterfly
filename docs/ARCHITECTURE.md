@@ -44,7 +44,7 @@ tests/e2e  ──> 실제 Next 서버 / Chromium
 
 연초의 `modifiers`를 자원과 스탯 계산에 함께 전달한다. 연말에는 `refreshEffects`가 기간 만료와 조건 변화를 처리한 뒤 사건을 평가한다. 미리보기와 선택 모두 복합 행동 성공 후 `afterChoice`에서 새 특성과 효과를 계산한다.
 
-`executeCommand`는 진행 시 마지막 해의 `AnnualBalance`와 진행 구간 전체의 `impacts`, 선택 시 `Resolution`을 반환한다. 세계에 결산과 선택 이력을 누적하지 않는다. 규칙은 버전 5, 세계 구조는 버전 4, 명령은 버전 1이다. [연간 결산](adr/0003-annual-settlement.md), [사건 처리](adr/0004-year-end-events.md), [효과 처리](adr/0005-civilization-effects.md), [수식](GAME_RULES.md)을 참고한다.
+`executeCommand`는 진행 시 마지막 해의 `AnnualBalance`와 진행 구간 전체의 `impacts`, 선택 시 `Resolution`을 반환한다. 세계에 결산과 선택 이력을 누적하지 않는다. 규칙은 버전 6, 세계 구조는 버전 5, 명령은 버전 1이다. [연간 결산](adr/0003-annual-settlement.md), [사건 처리](adr/0004-year-end-events.md), [효과 처리](adr/0005-civilization-effects.md), [수식](GAME_RULES.md)을 참고한다.
 
 `WorldState.consequences`는 예약과 후속 사건 후보를 담는다. `settleConsequences`가 스탯 갱신 후, 효과 갱신과 승급 전에 실행된다. `record`가 원인 ID와 결과를 남기고 `causeGraph`가 현재 세계의 기록으로 연결을 계산한다. 분기 비교는 지연 효과 결과와 사건의 원인도 비교한다. 규칙 4의 저장은 이전 결정만 표시해 소급 예약을 막고 전체 기록을 재현한다. [설계 근거](adr/0010-delayed-consequences.md)를 참고한다.
 
@@ -114,7 +114,7 @@ UI / 화면별 Zustand
 
 `workers.ts`는 부지와 공사 상태를 읽고 전담 주민의 좌표와 작업 문구를 건물 ID로 관리한다. 머리와 몸·도구에 각각 하나의 인스턴스 메시를 사용한다. 기존 주민은 숫자, 건물 주민은 건물 ID로 추적한다. 건물별 카메라 각도를 적용해 주변 지붕에 가리는 부분을 줄인다. 주민과 도구 상태는 저장하지 않는다.
 
-`landmarks.ts`는 사건 정의와 선택 ID 쌍을 시설 목록에 연결한다. 타입 검사로 카탈로그의 모든 선택을 대조한다. `builtLandmarks`는 활성 연대기의 선택 기록만 읽고 건물별 최초 연도와 선택을 보존한다. 저장 형식과 엔진 규칙은 그대로 유지한다.
+엔진의 `workplaces.ts`는 사건 정의와 선택 ID 쌍을 시설 목록에 연결한다. 타입 검사로 카탈로그의 모든 선택을 대조한다. `builtLandmarks`는 활성 연대기의 선택 기록만 읽고 건물별 최초 연도와 선택을 보존한다. 지도와 결산은 `WorldState.buildings`를 공유한다. 규칙 4·5 저장을 재생할 때는 과거 결산을 보존하고 건물 목록을 복구한다. [건물과 연간 생산](adr/0011-workplaces.md)을 참고한다.
 
 `villageLots`는 주택과 시설을 부지 번호로 합친다. `buildLot`은 공사 중과 완공 후에 같은 도형을 사용한다. 기존 주택이 있으면 먼저 철거하고 새 시설의 기초, 골조, 벽, 지붕을 조립한다. 완공한 건물은 마을 버퍼에 병합한다. 세계를 전환하거나 동작 줄이기를 적용하면 공사 객체를 해제하고 완공 상태를 표시한다.
 

@@ -1,3 +1,4 @@
+import { WORKPLACES, type Landmark } from "@/engine/workplaces";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CONSEQUENCES, describeCivilization, getPendingEvent } from "@/engine";
@@ -69,15 +70,32 @@ function Configure({ game }: { game: GameSession }) {
   );
 }
 
+function output(id: Landmark, actual?: number) {
+  const { target, amount } = WORKPLACES[id];
+  if (target === "preserved")
+    return actual === undefined ? `부패 최대 ${amount} 방지` : `부패 ${actual} 방지`;
+  const labels = {
+    harvest: "수확",
+    revenue: "세입",
+    researchLimit: "기술 연구 한도",
+    stability: "안정 목표",
+    security: "안보 목표",
+    environment: "환경 목표",
+    economy: "경제 목표",
+  };
+  return `${labels[target]} +${actual ?? amount}`;
+}
+
 function Event({ game }: { game: GameSession }) {
   const event = getPendingEvent(game.world);
   if (!event) return null;
-  const built = builtLandmarks(game.history);
+  const built = game.world.buildings;
   const preview = (choice: string) => {
-    const additions = buildingsFor(event.definitionId, choice).filter((id) => !built.has(id));
+    const additions = buildingsFor(event.definitionId, choice).filter((id) => !built.includes(id));
     return additions.length ? (
       <span className="echo">
-        새 건물 · {additions.map((id) => landmarks[id].name).join(" · ")}
+        새 건물 ·{" "}
+        {additions.map((id) => `${landmarks[id].name} (맑은 해 ${output(id)})`).join(" · ")}
       </span>
     ) : null;
   };
@@ -159,6 +177,31 @@ function Ledger({ game }: { game: GameSession }) {
           </div>
         ))}
       </dl>
+      {y.work && (
+        <>
+          <h3>건물과 주민</h3>
+          <dl className="ledger work-ledger">
+            {y.work.map(({ building, status, amount }) => (
+              <div key={building}>
+                <dt>
+                  {landmarks[building].name} · {landmarks[building].role}
+                </dt>
+                <dd>
+                  {status === "rain"
+                    ? "강수로 휴업"
+                    : status === "vacant"
+                      ? "일손 부족"
+                      : output(building, amount)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p>
+            수확·부패·세입에는 위 작업이 이미 반영됐어요. 목표와 연구 한도는 지표가 변할 수 있는
+            범위에 영향을 줘요.
+          </p>
+        </>
+      )}
     </>
   );
 }
@@ -373,6 +416,9 @@ function Contents({ game }: { game: GameSession }) {
                     {landmarks[id].name} · {first.year}년
                   </strong>
                   <p>{first.choice}</p>
+                  <p>
+                    {landmarks[id].role} · 맑은 해에 {output(id)}
+                  </p>
                 </div>
               ))}
             </>

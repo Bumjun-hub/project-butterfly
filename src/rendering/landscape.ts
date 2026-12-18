@@ -1,14 +1,16 @@
+import { staffedBuildings } from "@/engine/workplaces";
 import type { WorldState } from "@/engine";
 import type { Landmark } from "./landmarks";
 
 // Display bands, not simulation rules. Only rebuild a layer when its inputs change.
-export function landscape(world: WorldState, buildings: readonly Landmark[] = []) {
+export function landscape(world: WorldState, buildings: readonly Landmark[] = world.buildings) {
   const { stats, resources, age, traits, weather, seed } = world;
   const homes = Math.min(18, Math.ceil(resources.population / 18));
   const canopy = Math.floor(stats.environment / 5);
   const technology =
     stats.technology >= 45 ? 3 : stats.technology >= 30 ? 2 : stats.technology >= 15 ? 1 : 0;
   const village = {
+    staffed: staffedBuildings(buildings, resources.population),
     buildings: homes ? buildings : [],
     homes,
     technology,

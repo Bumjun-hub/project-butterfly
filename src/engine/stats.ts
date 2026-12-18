@@ -1,3 +1,4 @@
+import { benefit } from "./workplaces";
 import type { AnnualBalance } from "./resources";
 import type { Modifiers } from "./civilization";
 import { AGES, ANNUAL } from "./rules";
@@ -29,7 +30,8 @@ export function updateStats(
   const researchLimit =
     AGES[world.age].researchBase +
     Math.floor((s.economy * research.economyWeight) / 100) +
-    bonuses.researchLimit;
+    bonuses.researchLimit +
+    benefit(balance.work, "researchLimit");
   const canResearch =
     hunger === 0 &&
     funding === 1 &&
@@ -42,6 +44,7 @@ export function updateStats(
     economy: approach(
       s.economy,
       economy.base +
+        benefit(balance.work, "economy") +
         s.technology * economy.technology +
         s.stability * economy.stability +
         s.security * economy.security +
@@ -67,6 +70,7 @@ export function updateStats(
     security: approach(
       s.security,
       (security.base +
+        benefit(balance.work, "security") +
         s.economy * security.economy +
         s.technology * security.technology +
         s.stability * security.stability) *
@@ -76,6 +80,7 @@ export function updateStats(
     environment: approach(
       s.environment,
       environment.base +
+        benefit(balance.work, "environment") +
         bonuses.environment -
         density * environment.density -
         s.economy * environment.economy -
@@ -86,6 +91,7 @@ export function updateStats(
     stability: approach(
       s.stability,
       stability.base +
+        benefit(balance.work, "stability") +
         bonuses.stability +
         s.happiness * stability.happiness +
         s.security * stability.security +

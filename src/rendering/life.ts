@@ -211,9 +211,11 @@ export function villageLife(material: Material) {
     count = 0;
   const sites = new Map<number, ReturnType<typeof construction>>();
   let previous: Plot[] = [];
+  let staffed: Landscape["village"]["staffed"] = [];
   let lots: (Lot | undefined)[] = [];
   let previousLevel = 0;
   function refresh(seed: number, v: Landscape["village"], grow: boolean) {
+    staffed = v.staffed;
     const plots = homes(seed, v);
     const next = villageLots(plots, v.buildings);
     if (!grow) {
@@ -286,7 +288,7 @@ export function villageLife(material: Material) {
   const initialRoutine: Routine = { phase: "낮", weather: "clear" };
   let currentRoutine = initialRoutine;
   function updateCrew(conditions: Routine) {
-    crew.update(lots, sites, seconds, conditions);
+    crew.update(lots, sites, seconds, conditions, staffed);
   }
   function animate(delta: number, conditions = currentRoutine) {
     currentRoutine = conditions;

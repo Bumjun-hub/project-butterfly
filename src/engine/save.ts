@@ -1,7 +1,7 @@
 import { beginning, record, type Present, type Timeline } from "./history";
 import { branches, forkPoint, type Branch, type Multiverse } from "./branches";
 import { isUint32 } from "./random";
-import { RULES_VERSION, SCHEMA_VERSION } from "./world";
+import { RULES_VERSION, SCHEMA_VERSION, type WorldState } from "./world";
 
 const FORMAT = "project-butterfly";
 export const SAVE_VERSION = 2;
@@ -150,8 +150,8 @@ function upgradeWorld(world: unknown) {
   )
     return false;
   Object.assign(world, {
-    schemaVersion: SCHEMA_VERSION,
-    rulesVersion: RULES_VERSION,
+    schemaVersion: 4,
+    rulesVersion: 5,
     consequences: [],
   });
   return true;
@@ -179,6 +179,44 @@ function upgradeTimeline(data: Record<string, unknown>) {
   });
 }
 
+// Add only fields absent from v5, deriving every building from verified decisions.
+function upgradeBuildings(raw: unknown, generated: WorldState) {
+  if (
+    !object(raw) ||
+    raw.schemaVersion !== 4 ||
+    raw.rulesVersion !== 5 ||
+    "buildings" in raw ||
+    "legacyThrough" in raw
+  )
+    return false;
+  Object.assign(raw, {
+    schemaVersion: SCHEMA_VERSION,
+    rulesVersion: RULES_VERSION,
+    buildings: generated.buildings,
+    ...(generated.legacyThrough ? { legacyThrough: generated.legacyThrough } : {}),
+  });
+  return true;
+}
+
+// Preserve pre-v6 settlement and tag each snapshot at its own rewind boundary.
+function advanceLegacy(current: Present) {
+  const { buildings } = current.world;
+  const next = record(
+    { ...current, world: { ...current.world, buildings: [] } },
+    { type: "ADVANCE" },
+  );
+  if (!next) return null;
+  const restore = (world: WorldState): WorldState => ({
+    ...world,
+    buildings: [...buildings],
+    legacyThrough: world.tick,
+  });
+  next.world = restore(next.world);
+  for (const entry of next.entries)
+    if (entry.kind === "event") entry.snapshot.world = restore(entry.snapshot.world);
+  return next;
+}
+
 function replay(
   data: Record<string, unknown>,
   years = MAX_YEARS,
@@ -191,10 +229,11 @@ function replay(
     !upgradeTimeline(data)
   )
     return bad;
+  if (!object(data.world)) return bad;
+  const upgrading = data.world.schemaVersion === 4 && data.world.rulesVersion === 5;
   if (
-    !object(data.world) ||
-    data.world.schemaVersion !== SCHEMA_VERSION ||
-    data.world.rulesVersion !== RULES_VERSION
+    !upgrading &&
+    (data.world.schemaVersion !== SCHEMA_VERSION || data.world.rulesVersion !== RULES_VERSION)
   )
     return { ok: false, error: unsupported };
   const { seed, tick, revision } = data.world;
@@ -213,6 +252,14 @@ function replay(
   )
     return bad;
   if (tick > years || revision > revisions) return { ok: false, error: limit };
+  const legacyThrough = upgrading ? tick : (data.world.legacyThrough ?? 0);
+  if (
+    typeof legacyThrough !== "number" ||
+    !Number.isSafeInteger(legacyThrough) ||
+    legacyThrough < 0 ||
+    legacyThrough > tick
+  )
+    return bad;
   const origin = beginning(seed);
   const history = [...origin.history];
   if (!equal(data.history[0], history[0])) return bad;
@@ -256,15 +303,28 @@ function replay(
       } else modernDecisionSeen = true;
     } else {
       if (current.world.tick >= tick) return bad;
-      next = record(current, { type: "ADVANCE" });
+      next =
+        current.world.tick < legacyThrough
+          ? advanceLegacy(current)
+          : record(current, { type: "ADVANCE" });
     }
     if (!next) return bad;
     for (const entry of next.entries) {
-      if (!equal(data.history[history.length], entry)) return bad;
+      const raw: unknown = data.history[history.length];
+      if (
+        upgrading &&
+        entry.kind === "event" &&
+        (!object(raw) ||
+          !object(raw.snapshot) ||
+          !upgradeBuildings(raw.snapshot.world, entry.snapshot.world))
+      )
+        return bad;
+      if (!equal(raw, entry)) return bad;
       history.push(entry);
     }
     current = next;
   }
+  if (upgrading && !upgradeBuildings(data.world, current.world)) return bad;
   const timeline = {
     world: current.world,
     ...(month ? { month } : {}),

@@ -215,6 +215,7 @@ export function workplaceCrew(material: Material) {
     sites: ReadonlyMap<number, unknown>,
     seconds: number,
     conditions: Routine,
+    staffed: readonly Landmark[],
   ) {
     const { weather, phase } = conditions;
     const resting = weather !== "clear" || phase === "밤" || phase === "노을";
@@ -229,6 +230,10 @@ export function workplaceCrew(material: Material) {
       const id = lot.landmark;
       if (sites.has(i)) {
         positions.set(id, { x: lot.x, y: 0.25, z: lot.z, task: "준공 후 배치 예정" });
+        continue;
+      }
+      if (!staffed.includes(id)) {
+        positions.set(id, { x: lot.x, y: 0.25, z: lot.z, task: "일손 부족" });
         continue;
       }
       const t = dutyTime + i * 0.97;

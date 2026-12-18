@@ -1,5 +1,6 @@
-import type { RecordEntry, Resolution } from "@/engine";
-import type { EVENTS } from "@/engine/event-catalog";
+import type { RecordEntry } from "@/engine";
+import { buildingsFor, type Landmark } from "@/engine/workplaces";
+export { buildingsFor, type Landmark };
 
 // Public buildings use the outer lots, leaving the residents' home routes intact.
 export const landmarks = {
@@ -12,33 +13,7 @@ export const landmarks = {
   smithy: { name: "대장간", lot: 15, role: "대장장이", task: "쇠를 두드리는 중" },
   water: { name: "수로 관리소", lot: 17, role: "수로지기", task: "수문을 조절하는 중" },
   post: { name: "개척자 초소", lot: 7, role: "파수꾼", task: "망원경으로 정찰 중" },
-} as const;
-export type Landmark = keyof typeof landmarks;
-type Event = (typeof EVENTS)[number];
-type Catalog = { [E in Event as E["id"]]: Record<E["choices"][number]["id"], Landmark[]> };
-const choices: Catalog = {
-  harvest: { share: ["granary"], sell: ["market"], study: ["school"], fair: ["market", "granary"] },
-  drought: { water: [], canal: ["water"], restore: ["forest"], levy: [] },
-  dispute: { council: ["council"], relief: ["granary"], jobs: ["market"], fund: ["council"] },
-  frontier: { settle: ["post"], protect: ["forest"], council: ["council"] },
-  market: {
-    invest: ["market"],
-    permit: ["forest"],
-    research: ["school"],
-    academy: ["lab", "forest"],
-  },
-  workshop: { guild: ["smithy"], stalls: ["smithy", "market"], training: ["smithy", "school"] },
-  cooperative: { assembly: ["council"], dues: [], aid: ["granary"] },
-  watershed: { ration: [], treaty: ["council"], canal: ["water"] },
-};
-
-export function buildingsFor(
-  event: Resolution["definitionId"],
-  choice: string,
-): readonly Landmark[] {
-  const options: Partial<Record<string, Landmark[]>> = choices[event];
-  return Object.hasOwn(options, choice) ? (options[choice] ?? []) : [];
-}
+} as const satisfies Record<Landmark, { name: string; lot: number; role: string; task: string }>;
 
 export function builtLandmarks(history: readonly RecordEntry[]) {
   const built = new Map<Landmark, { year: number; choice: string }>();

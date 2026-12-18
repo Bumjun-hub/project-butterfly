@@ -1,3 +1,4 @@
+import { buildingsFor } from "./workplaces";
 import { type Action, type Changes, evaluateActions } from "./actions";
 import { afterChoice, type Civilization, type TraitId, type EffectId } from "./civilization";
 import { type EventDefinition, type EventId, EVENTS } from "./event-catalog";
@@ -171,6 +172,7 @@ export function resolveChoice(world: WorldState, eventId: string, choiceId: stri
     world: {
       ...world,
       ...civilization,
+      buildings: [...new Set([...world.buildings, ...buildingsFor(event.id, choiceId)])],
       consequences: afterOffer(world, scheduled),
       stats: result.stats,
       resources: result.resources,

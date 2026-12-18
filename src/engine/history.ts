@@ -7,6 +7,9 @@ import { COMMAND_VERSION, executeCommand } from "./simulation";
 import { createWorld, type WorldState } from "./world";
 
 export type Decision = { title: string; choice: string; year: number; resolution: Resolution };
+function copyBalance(year: AnnualBalance): AnnualBalance {
+  return year.work ? { ...year, work: year.work.map((item) => ({ ...item })) } : { ...year };
+}
 type EventSnapshot = { world: WorldState; year: AnnualBalance };
 export type RecordEntry = { tick: number; revision: number } & (
   | { kind: "origin"; seed: number }
@@ -147,7 +150,7 @@ export function record(current: Present, intent: Intent) {
         title: offer.title,
         description: offer.description,
         ...(offer.cause ? { causeId: offer.cause.id } : {}),
-        snapshot: { world: beforeEvent, year: { ...lastYear } },
+        snapshot: { world: beforeEvent, year: copyBalance(lastYear) },
       });
     }
   }
@@ -168,6 +171,7 @@ export function rewind(history: readonly RecordEntry[], eventId: string): Timeli
     stats: { ...before.stats },
     resources: { ...before.resources },
     traits: [...before.traits],
+    buildings: [...before.buildings],
     effects: { ...before.effects },
     consequences: before.consequences.map((item) => ({ ...item })),
   };
@@ -175,7 +179,7 @@ export function rewind(history: readonly RecordEntry[], eventId: string): Timeli
   const previous = prefix.findLast((entry) => entry.kind === "choice");
   return {
     world,
-    year: { ...year },
+    year: copyBalance(year),
     decision: previous?.kind === "choice" ? previous.decision : null,
     history: prefix,
   };

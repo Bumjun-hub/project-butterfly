@@ -1,9 +1,11 @@
+import { annualWork, benefit, type Work } from "./workplaces";
 import { AGES, ANNUAL } from "./rules";
 import type { Modifiers } from "./civilization";
 import type { WorldState } from "./world";
 
 export interface AnnualBalance {
   readonly ageAtStart: WorldState["age"];
+  readonly work?: readonly Work[];
   readonly capacity: number;
   readonly harvest: number;
   readonly spoiled: number;
@@ -39,8 +41,11 @@ export function settleResources(
       (stats.environment * farm.environmentWeight + stats.technology * farm.technologyWeight) / 100,
     ) +
     (weather === "rain" ? farm.rainBonus : 0);
-  const harvest = Math.floor((Math.min(population, capacity) * yieldPercent) / 100);
-  const spoiled = Math.ceil((food * farm.spoilage) / 100);
+  const loss = Math.ceil((food * farm.spoilage) / 100);
+  const work = annualWork(world, weather, loss);
+  const harvest =
+    Math.floor((Math.min(population, capacity) * yieldPercent) / 100) + benefit(work, "harvest");
+  const spoiled = loss - benefit(work, "preserved");
   const available = food - spoiled + harvest;
   const consumed = Math.min(population, available);
   const foodShortfall = population - consumed;
@@ -72,7 +77,8 @@ export function settleResources(
   const taxRate =
     fund.baseTax +
     Math.floor((stats.economy * fund.economyWeight + stats.stability * fund.stabilityWeight) / 100);
-  const revenue = Math.floor((consumed * taxRate * bonuses.revenuePercent) / 10_000);
+  const revenue =
+    Math.floor((consumed * taxRate * bonuses.revenuePercent) / 10_000) + benefit(work, "revenue");
   const expenseRate =
     fund.baseUpkeep +
     infrastructure.upkeep +
@@ -99,6 +105,7 @@ export function settleResources(
     },
     balance: {
       ageAtStart: age,
+      ...(work.length ? { work } : {}),
       capacity,
       harvest,
       spoiled,
