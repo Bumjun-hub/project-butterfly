@@ -66,8 +66,9 @@ export function house(m: Facets, roof: number, floors: number, level: number, pa
     }
     m.box(0, h + 0.535, 0, 0.074, 0.074, 1.13, 0x8b472e);
     if (level > 0) {
-      m.box(0.32, h + 0.13, -0.24, 0.18, 0.54, 0.19, 0xb99a79);
-      m.box(0.32, h + 0.63, -0.24, 0.225, 0.085, 0.23, timber);
+      m.box(-0.32, h + 0.13, -0.18, 0.18, 0.54, 0.19, 0xb99a79);
+      m.box(-0.32, h + 0.63, -0.18, 0.225, 0.085, 0.23, timber);
+      m.chimney(-0.32, h + 0.715, -0.18);
     }
     if (level >= 2) m.box(0, h + 0.06, 0.425, 0.17, 0.17, 0.035, slate);
   }
@@ -157,6 +158,8 @@ export function homes(seed: number, v: Landscape["village"]) {
     };
   });
 }
+export const hearth: Point = [-0.59, 0.04, 4.02];
+
 export const streetLamps = [
   [-3.55, 0.54],
   [-1.77, 1.45],
@@ -170,8 +173,9 @@ export function settlement(
   v: Landscape["village"],
   active?: ReadonlyMap<number, unknown>,
   lights?: Point[],
+  chimneys?: Point[],
 ) {
-  const m = new Facets(lights);
+  const m = new Facets(lights, chimneys);
   const urban = v.age === "urban",
     advanced = v.age !== "settlement";
   if (v.homes > 0) {
@@ -252,7 +256,9 @@ export function woodland(seed: number, canopy: number) {
     if (plots.some(([px, pz]) => Math.hypot(px - x, pz - z) < 0.71)) continue;
     if (x > 3 && x < 6.61 && z > -0.96 && z < 3.46) continue;
     if (x > -3.1 && x < -1.05 && z > 2.5) continue;
-    m.place(x, 0, z, a, 0.47 + random() * 0.65, () => tree(m, j, canopy));
+    const size = 0.47 + random() * 0.65;
+    if (Math.hypot(x - hearth[0], z - hearth[2]) < 0.93) continue;
+    m.place(x, 0, z, a, size, () => tree(m, j, canopy));
     m.cone(x - 0.22, 0.01, z + 0.18, 0.21, 0.105, 0.23, j % 2 ? 0x719643 : 0x507b37, 5);
     m.cone(x + 0.18, 0.01, z + 0.17, 0.12, 0.07, 0.18, 0x68813e, 5);
   }

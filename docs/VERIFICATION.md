@@ -1,5 +1,11 @@
 # 실행 검증 기록
 
+## 2026-12-18 · 강수와 마을 불빛
+
+- 개발 중 `npm.cmd run test:e2e:dev -- tests/e2e/weather.spec.ts --reporter=list --output build/fx1`으로 Chromium 두 화면 검사를 통과했다. 화면 검토 후 모닥불 주변 나무 배치와 입자 크기를 조정했다.
+- 최종 `npm.cmd run check` 종료 코드 0. Biome, 전체 및 엔진 타입 검사, Vitest 14개 파일 110개 테스트, 프로덕션 빌드와 Chromium 44개 검사가 통과했다.
+- 시드 0의 겨울밤과 봄 새벽을 캡처했다. 1280×720에서 눈송이와 굴뚝 연기, 강가의 불꽃을, 390×844에서 빗줄기와 마을을 확인했다. 좁은 화면은 데스크톱 Chromium에서 검사했다.
+
 ## 2026-12-18 · 사계절과 낮밤 전환
 
 - Windows에서 `npm run check` 종료 코드 0. Biome 103개 파일, 전체 및 엔진 타입 검사, Vitest 13개 파일 108개 테스트, Next.js 빌드, 프로덕션 Chromium 42개 검사가 통과했다.

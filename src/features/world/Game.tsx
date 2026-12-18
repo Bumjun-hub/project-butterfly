@@ -11,6 +11,7 @@ import { SunIcon } from "@phosphor-icons/react/dist/ssr/Sun";
 import { MoonStarsIcon } from "@phosphor-icons/react/dist/ssr/MoonStars";
 import { SunHorizonIcon } from "@phosphor-icons/react/dist/ssr/SunHorizon";
 import { CloudRainIcon } from "@phosphor-icons/react/dist/ssr/CloudRain";
+import { SnowflakeIcon } from "@phosphor-icons/react/dist/ssr/Snowflake";
 import { FastForwardIcon } from "@phosphor-icons/react/dist/ssr/FastForward";
 import { CaretUpIcon } from "@phosphor-icons/react/dist/ssr/CaretUp";
 import { CaretDownIcon } from "@phosphor-icons/react/dist/ssr/CaretDown";
@@ -24,6 +25,7 @@ import {
   landscape,
   occupations,
   seasonOf,
+  precipitation,
   lightModes,
   type LightMode,
 } from "@/rendering/landscape";
@@ -373,6 +375,7 @@ function DecisionNotice({ game }: { game: GameSession }) {
 function Clock({ game, phase }: { game: GameSession; phase: Phase }) {
   const { world, running, speed, toggle, advance, setSpeed, open, decision } = game;
   const pending = getPendingEvent(world);
+  const weather = precipitation(world.weather, game.month);
   return (
     <section className="clock" aria-label="시간 조작">
       <div aria-live="polite" aria-atomic="true">
@@ -395,9 +398,11 @@ function Clock({ game, phase }: { game: GameSession; phase: Phase }) {
           <span
             className="weather"
             role="img"
-            aria-label={world.weather === "rain" ? "비" : "맑음"}
+            aria-label={weather === "snow" ? "눈" : weather === "rain" ? "비" : "맑음"}
           >
-            {world.weather === "rain" ? (
+            {weather === "snow" ? (
+              <SnowflakeIcon />
+            ) : weather === "rain" ? (
               <CloudRainIcon weight="fill" />
             ) : phase === "밤" ? (
               <MoonStarsIcon weight="fill" />

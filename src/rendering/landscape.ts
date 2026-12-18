@@ -20,6 +20,11 @@ export function landscape(world: WorldState) {
 
 export type Landscape = ReturnType<typeof landscape>;
 
+export function precipitation(weather: Landscape["weather"], month: number) {
+  if (weather !== "rain") return "clear";
+  return seasonOf(month) === "겨울" ? "snow" : "rain";
+}
+
 export function seasonOf(month: number) {
   if (month === 11 || month < 2) return "겨울";
   if (month < 5) return "봄";

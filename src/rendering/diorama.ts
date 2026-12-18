@@ -13,9 +13,10 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { atmosphere } from "./atmosphere";
 import { daylight } from "./daylight";
 import type { Point } from "./geometry";
-import { seasonOf, taskFor, type Landscape, type LightMode } from "./landscape";
+import { precipitation, seasonOf, taskFor, type Landscape, type LightMode } from "./landscape";
 import { seasonalLayer } from "./seasons";
 import { villageLife } from "./life";
 import { meadow, terrain } from "./terrain";
@@ -42,6 +43,8 @@ export function createIslandScene() {
   const sky = new HemisphereLight(0xe0efff, 0x927557, 1.82);
   scene.add(sky, light);
   const lighting = daylight(light, sky);
+  const effects = atmosphere();
+  scene.add(effects.group);
   scene.add(lighting.lanterns, lighting.pools);
   let season: ReturnType<typeof seasonOf> = seasonOf(0);
   let remaining = 0;
@@ -70,7 +73,9 @@ export function createIslandScene() {
   let previous: Landscape | undefined;
   function rebuildVillage(plan: Landscape) {
     const lights: Point[] = [];
-    set("village", () => settlement(plan.seed, plan.village, life.sites, lights));
+    const chimneys: Point[] = [];
+    set("village", () => settlement(plan.seed, plan.village, life.sites, lights, chimneys));
+    effects.place(chimneys, plan.village.homes > 0);
     lighting.place(lights);
   }
   function sync(plan: Landscape, grow = false) {
@@ -94,6 +99,7 @@ export function createIslandScene() {
   }
   function dispose() {
     lighting.dispose();
+    effects.dispose();
     colors.clear();
     life.dispose();
     for (const mesh of layers.values()) mesh.geometry.dispose();
@@ -111,6 +117,7 @@ export function createIslandScene() {
     scene,
     poses: life.poses,
     lighting,
+    effects,
     season(month: number, snap: boolean) {
       life.season(month, snap);
       const next = seasonOf(month);
@@ -235,6 +242,9 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     if (chart?.style.getPropertyValue("--night") !== ocean)
       chart?.style.setProperty("--night", ocean);
     const changing = model.blendSeason(target.blocked ? 1 : Math.min(elapsed, 150) / 1000);
+    const weather = precipitation(target.plan.weather, month);
+    const fading = model.effects.update(weather, delta, reset || reduced, moving);
+    if (canvas.dataset.weather !== weather) canvas.dataset.weather = weather;
     // Drop resolution only during slow animation. Paused views always use full detail.
     if (!moving) slowFrames = 0;
     else if (!preview) slowFrames = elapsed > 80 ? slowFrames + 1 : 0;
@@ -282,6 +292,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     camera.left = -half * aspect;
     camera.right = half * aspect;
     camera.top = half;
+    model.effects.scale.value = canvas.height / (2 * half);
     camera.bottom = -half;
     camera.position.set(
       centerX + Math.sin(yaw) * 20,
@@ -309,6 +320,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const activity = moving ? (model.building ? "building" : "walking") : "still";
     if (canvas.dataset.activity !== activity) canvas.dataset.activity = activity;
     if (
+      fading ||
       changing ||
       sky.changing ||
       moving ||
