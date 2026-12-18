@@ -37,19 +37,19 @@ function ribbon(m: Facets, path: [number, number][], width: number, y: number, c
   });
 }
 
+export const bends: [number, number][] = [
+  [-3.3, -3.2],
+  [-2.45, -1.75],
+  [-2.85, -0.65],
+  [-2.55, 0.25],
+  [-2.7, 1],
+  [-2.34, 2.45],
+  [-1.48, 3.4],
+  [-1.3, 4.13],
+  [-1.72, 5.1],
+  [-1.72, 6.1],
+];
 function river(m: Facets) {
-  const bends: [number, number][] = [
-    [-3.3, -3.2],
-    [-2.45, -1.75],
-    [-2.85, -0.65],
-    [-2.55, 0.25],
-    [-2.7, 1],
-    [-2.34, 2.45],
-    [-1.48, 3.4],
-    [-1.3, 4.13],
-    [-1.72, 5.1],
-    [-1.72, 6.1],
-  ];
   ribbon(m, bends, 1.01, 0.027, 0xceb578);
   ribbon(m, bends, 0.79, 0.036, 0x73dbcc);
   ribbon(m, bends, 0.57, 0.047, 0x2fa6ac);

@@ -1,5 +1,10 @@
 # 실행 검증 기록
 
+## 2026-12-18 · 자연환경 애니메이션
+
+- 변경한 코드와 테스트 5개 파일의 Biome 검사 및 `tsc --noEmit` 통과. `npm.cmd test -- tests/unit/nature.test.ts tests/unit/rendering.test.ts tests/unit/routine.test.ts tests/unit/atmosphere.test.ts tests/unit/seasons.test.ts tests/unit/resolution.test.ts`에서 6개 파일 14개 검사가 통과했다.
+- 개발 서버에 Chromium 하나로 접속해 1280×720에서 동작 줄이기 중 화면 일부가 고정되는지, 움직임을 켠 뒤 바뀌는지, 관찰 종료 후 다시 고정되는지 비교했다. 낮과 밤 화면을 캡처했고 콘솔 오류와 페이지 오류는 없었다. 960×568에서 관찰 화면의 일부를 32프레임 GIF로 기록했다. 전체 빌드와 브라우저 회귀 검사는 생략했다.
+
 ## 2026-12-18 · 주민의 하루
 
 - `npm.cmd test -- tests/unit/routine.test.ts tests/unit/life.test.ts tests/unit/seasons.test.ts tests/unit/atmosphere.test.ts tests/unit/rendering.test.ts`로 5개 파일 17개 검사를 통과했다. 초기 검사에서 두 번째 대피 시 이전 길을 따라가던 문제를 찾아 수정했다. 변경 코드의 Biome 검사와 `tsc --noEmit`도 통과했다.

@@ -21,6 +21,7 @@ import { adaptiveResolution } from "./resolution";
 import type { Routine } from "./residents";
 import { seasonalLayer } from "./seasons";
 import { villageLife } from "./life";
+import { nature } from "./nature";
 import { meadow, terrain } from "./terrain";
 import { settlement, woodland } from "./village";
 
@@ -53,6 +54,8 @@ export function createIslandScene() {
   const colors = new Map<string, ReturnType<typeof seasonalLayer>>();
   const material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
   material.shadowSide = DoubleSide;
+  const outdoors = nature(material);
+  scene.add(outdoors.group);
   const life = villageLife(material);
   scene.add(life.group);
   const layers = new Map<string, Mesh<BufferGeometry, MeshLambertMaterial>>();
@@ -65,7 +68,7 @@ export function createIslandScene() {
       old.geometry = geometry;
       return;
     }
-    const mesh = new Mesh(geometry, material);
+    const mesh = new Mesh(geometry, name === "trees" ? outdoors.trees : material);
     mesh.name = name;
     mesh.castShadow = name !== "meadow";
     mesh.receiveShadow = true;
@@ -102,6 +105,7 @@ export function createIslandScene() {
   function dispose() {
     lighting.dispose();
     effects.dispose();
+    outdoors.dispose();
     colors.clear();
     life.dispose();
     for (const mesh of layers.values()) mesh.geometry.dispose();
@@ -120,6 +124,7 @@ export function createIslandScene() {
     poses: life.poses,
     lighting,
     effects,
+    outdoors,
     season(month: number, snap: boolean) {
       life.season(month, snap);
       const next = seasonOf(month);
@@ -244,6 +249,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const changing = model.blendSeason(target.blocked ? 1 : Math.min(elapsed, 150) / 1000);
     const weather = precipitation(target.plan.weather, month);
     const fading = model.effects.update(weather, delta, reset || reduced, moving);
+    model.outdoors.update(moving ? delta : 0, reset, weather !== "clear", sky.glow);
     if (canvas.dataset.weather !== weather) canvas.dataset.weather = weather;
     if (resolution.sample(elapsed, moving)) sizeBuffer();
     if (moving) {
