@@ -161,6 +161,7 @@
   white-space: nowrap;
 }
 .stock-item {
+  position: relative;
   gap: clamp(6px, 0.85vw, 17px);
 }
 .stock-item img {
@@ -681,6 +682,186 @@
 .world-panel .choice-playback {
   color: var(--brass);
   font-size: 14px;
+}
+.decision-mark {
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.decision-mark svg {
+  width: 22px;
+  height: 22px;
+}
+
+.stock-delta {
+  display: none;
+  position: absolute;
+  top: 100%;
+  left: 0;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: #081f21;
+  font: bold 15px / 1.2 var(--display);
+  pointer-events: none;
+}
+@media (max-width: 1000px) {
+  .stock-delta {
+    top: calc(50% - 10px);
+    left: -2px;
+    font:
+      bold 12px / 1.2 system-ui,
+      sans-serif;
+    padding: 1px 2px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .game :is(button, summary) {
+    transition:
+      scale 180ms cubic-bezier(0.2, 1.65, 0.45, 1),
+      background-color 160ms,
+      color 160ms,
+      border-color 160ms;
+  }
+  .game :is(button:enabled, summary):active {
+    scale: 0.94;
+    transition-duration: 35ms;
+  }
+  .game :is(.world-panel button):active,
+  .game .recap:active {
+    scale: 0.985;
+  }
+  .tools button svg,
+  .portrait,
+  .choices button::before {
+    transition:
+      translate 180ms ease-out,
+      opacity 180ms;
+  }
+  .tools button:where(:hover, :focus-visible) svg,
+  .residents button:where(:hover, :focus-visible) .portrait {
+    translate: 0 -3px;
+  }
+  .residents [aria-pressed="true"] .portrait,
+  .rates [aria-pressed="true"],
+  .play > svg:not(.year-ring) {
+    animation: seal-press 280ms ease-out;
+  }
+  .choices button {
+    position: relative;
+    animation: choice-light 440ms ease-out;
+  }
+  .choices button::before {
+    content: "";
+    position: absolute;
+    left: -4px;
+    top: calc(50% - 5px);
+    width: 10px;
+    height: 10px;
+    rotate: 45deg;
+    background: #ffdf86;
+    box-shadow: 0 0 9px #f8b649;
+    opacity: 0;
+    translate: -5px 0;
+  }
+  .choices button:is(:hover, :focus-visible, :active)::before {
+    opacity: 1;
+    translate: 0;
+  }
+
+  .choices button:nth-child(2) {
+    animation-delay: 65ms;
+  }
+  .choices button:nth-child(3) {
+    animation-delay: 130ms;
+  }
+  .choices button:nth-child(4) {
+    animation-delay: 195ms;
+  }
+  .stock-delta {
+    display: block;
+    animation: float-change 1450ms ease-out both;
+  }
+  .recap[data-expanded="true"] {
+    animation: decision-glow 950ms ease-out;
+  }
+  .recap[data-expanded="true"] .decision-mark svg {
+    animation: wing-beat 740ms ease-out;
+  }
+  .recap[data-expanded="true"] .decision-mark::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 1px solid #ffdc8a;
+    border-radius: 50%;
+    animation: gold-wave 640ms ease-out both;
+    pointer-events: none;
+  }
+}
+@keyframes seal-press {
+  0% {
+    scale: 0.85;
+  }
+  55% {
+    scale: 1.09;
+  }
+}
+@keyframes choice-light {
+  from {
+    box-shadow:
+      inset 4px 0 #ffdd90,
+      inset 90px 0 70px -65px #ffdb7e50;
+  }
+}
+@keyframes float-change {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.8);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(5px) scale(1.1);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+}
+@keyframes decision-glow {
+  from {
+    box-shadow:
+      0 0 18px #ffda7b70,
+      inset 0 0 22px #ffdc862b;
+    border-color: #ffdb88;
+  }
+}
+@keyframes gold-wave {
+  from {
+    transform: scale(0.6);
+    opacity: 1;
+  }
+  to {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+@keyframes wing-beat {
+  0% {
+    transform: translateY(6px) scaleX(0.35);
+  }
+  30% {
+    transform: translateY(-5px) scaleX(1.15);
+  }
+  50% {
+    transform: translateY(-3px) scaleX(0.45);
+  }
+  75% {
+    transform: translateY(-2px) scaleX(1);
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .recap .deltas,

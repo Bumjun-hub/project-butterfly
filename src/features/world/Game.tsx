@@ -398,8 +398,15 @@ function DecisionNotice({ game }: { game: GameSession }) {
   }, [expanded]);
   if (!decision) return null;
   return (
-    <button type="button" className="notice recap" onClick={() => game.open("result")}>
-      <Icon name="sparkle" size={17} />
+    <button
+      type="button"
+      className="notice recap"
+      data-expanded={expanded}
+      onClick={() => game.open("result")}
+    >
+      <span className="decision-mark">
+        <Butterfly />
+      </span>
       <span className="recap-body">
         <strong>
           {decision.year}년 · {decision.choice}
@@ -555,6 +562,29 @@ export function Game() {
   const [phase, onPhase] = useState<Phase>("낮");
   const [store] = useState(() => createSession());
   const game = useStore(store);
+  const [feedback, setFeedback] = useState<GameSession["decision"]>(null);
+  useEffect(() => {
+    let timer: number | undefined;
+    const unsubscribe = store.subscribe((next, previous) => {
+      if (next.decision === previous.decision && next.mapGeneration === previous.mapGeneration)
+        return;
+      window.clearTimeout(timer);
+      // Only a successful live choice should show costs, never a restored decision.
+      if (
+        previous.panel === "event" &&
+        next.running &&
+        next.decision &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      ) {
+        setFeedback(next.decision);
+        timer = window.setTimeout(() => setFeedback(null), 1500);
+      } else setFeedback(null);
+    });
+    return () => {
+      unsubscribe();
+      window.clearTimeout(timer);
+    };
+  }, [store]);
   const { world, running, speed, tick, open, pause, toggle, month } = game;
   useEffect(() => {
     if (!running) return;
@@ -603,22 +633,35 @@ export function Game() {
           </div>
         </div>
         <div className="stock">
-          {RESOURCES.map(({ id, label }) => (
-            <div key={id} className={`stock-item ${id}`} title={label}>
-              <Image
-                src={`/hud/${id}.webp`}
-                alt={label}
-                width={64}
-                height={64}
-                unoptimized
-                draggable={false}
-              />
-              <span className="stock-count">
-                <span aria-hidden="true">{label}</span>
-                <strong>{world.resources[id].toLocaleString("ko-KR")}</strong>
-              </span>
-            </div>
-          ))}
+          {RESOURCES.map(({ id, label }) => {
+            const change = feedback?.resolution.changes[id];
+            return (
+              <div key={id} className={`stock-item ${id}`} title={label}>
+                <Image
+                  src={`/hud/${id}.webp`}
+                  alt={label}
+                  width={64}
+                  height={64}
+                  unoptimized
+                  draggable={false}
+                />
+                {change ? (
+                  <span
+                    key={feedback?.resolution.eventId}
+                    aria-hidden="true"
+                    className={`stock-delta ${change > 0 ? "positive" : "negative"}`}
+                  >
+                    {change > 0 ? "+" : "−"}
+                    {Math.abs(change)}
+                  </span>
+                ) : null}
+                <span className="stock-count">
+                  <span aria-hidden="true">{label}</span>
+                  <strong>{world.resources[id].toLocaleString("ko-KR")}</strong>
+                </span>
+              </div>
+            );
+          })}
         </div>
         <div className="tools">
           <button type="button" aria-label="연대기" title="연대기" onClick={() => open("history")}>

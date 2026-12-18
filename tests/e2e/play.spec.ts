@@ -70,6 +70,29 @@ test("shows a responsive island, progresses one year, and exposes annual account
   await expect(page.getByText("1년", { exact: true })).toBeVisible();
 });
 
+test("keyboard choice shows actual costs once without delaying playback", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await newWorld(page);
+  await page.getByRole("button", { name: "다음 사건" }).click();
+  const study = page.getByRole("button", { name: /판매 대금/ });
+  await study.focus();
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "일시정지" })).toBeVisible();
+  const costs = page.locator(".stock-delta");
+  await expect(costs).toHaveText(["−30", "−8"]);
+  await expect(costs.first()).toHaveCSS("animation-name", "float-change");
+  await expect(page.locator(".decision-mark svg")).toHaveCSS("animation-name", "wing-beat");
+  await page.clock.runFor(1000);
+  await expect(page.locator(".calendar b")).toHaveText("2월");
+  await page.clock.runFor(500);
+  await expect(costs).toHaveCount(0);
+  await page.getByRole("button", { name: "일시정지" }).click();
+  await page.getByRole("button", { name: "자동 진행" }).click();
+  await expect(costs).toHaveCount(0);
+});
+
 test("stops at harvest, applies a decision once and unlocks the academy", async ({
   page,
 }, testInfo) => {
@@ -99,6 +122,8 @@ test("stops at harvest, applies a decision once and unlocks the academy", async 
   await expect(page.getByRole("button", { name: "일시정지" })).toBeVisible();
   const recap = page.getByRole("button", { name: /결과 보기/ });
   await expect(recap).toContainText("기술 +3");
+  await expect(page.locator(".stock-delta")).toHaveCount(0);
+  await expect(recap.locator(".decision-mark svg")).toHaveCSS("animation-name", "none");
   await expect(recap).toContainText("국가 재정 -8");
   await page.clock.runFor(500);
   await expect(page.locator(".calendar b")).toHaveText("2월");
