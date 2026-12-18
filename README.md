@@ -1,5 +1,7 @@
 # PROJECT BUTTERFLY
 
+[바로 플레이](https://project-butterfly-psi.vercel.app/) · [프로젝트 소개](https://project-butterfly-psi.vercel.app/about)
+
 **One Choice. Endless Worlds.**  
 하나의 선택, 무수한 세계.
 
@@ -181,7 +183,7 @@ E2E는 `127.0.0.1:3100`을 사용하고 서버를 직접 시작/종료합니다.
 - Vitest, Playwright, Biome, 재현 가능한 npm lockfile, GitHub Actions QA 설정.
 - 제품 설계, 규칙의 책임, Snapshot 분기, 원본 보존 이전 전략 문서.
 
-Three.js를 직접 사용해 지형과 건물을 생성합니다. Recharts, Motion, React Three Fiber, Drei는 필요할 때 도입합니다. AI API, 로그인, Spring Boot, DB, Docker/배포는 이번 범위에 포함하지 않았습니다.
+Three.js를 직접 사용해 지형과 건물을 생성합니다. Recharts, Motion, React Three Fiber, Drei는 필요할 때 도입합니다. AI API, 로그인, Spring Boot, DB, Docker는 이번 범위에 포함하지 않았습니다. 공개 버전은 Vercel Hobby에 수동 배포했습니다.
 
 ## 디렉터리
 

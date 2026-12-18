@@ -2,6 +2,13 @@
 
 페이즈별 변경과 판단 근거를 기록한다. 실행 명령과 세부 결과는 [검증 기록](VERIFICATION.md)에 정리한다.
 
+## 2026-12-18 · 포트폴리오 공개 준비 · Vercel 첫 배포
+
+- [공개 게임](https://project-butterfly-psi.vercel.app/)과 [소개](https://project-butterfly-psi.vercel.app/about)를 Vercel Hobby에 배포했다. 앞선 [GitHub Actions 검사](https://github.com/Bumjun-hub/project-butterfly/actions/runs/50232263591)도 성공했다.
+- 8b22f45에서 앱 코드와 공개 이미지, 빌드에 필요한 설정 등 63개 파일을 선별해 CLI로 배포했다. 로컬 환경 파일과 인증 정보는 제외했다.
+- 로그인하지 않은 Chromium에서 390×844로 3D 지도를 열고 시드 0의 곡식 판매 후 3년 결산을 확인했다. 세입 15에 상인 기여 3이 반영됐다. 1366×768에서 소개 페이지가 HTTP 200을 반환하고 제목이 표시됐다.
+- GitHub 저장소 자동 연결에 실패했다. 다음 버전은 수동으로 배포하거나 저장소 연결 권한을 확인한다. Phase 13의 종합 QA와 배포 자동화는 남아 있다.
+
 ## 2026-12-18 · 포트폴리오 공개 준비 · GitHub Actions
 
 - 연속 진행 검사를 수정한 9b22591을 포함해 d9ad320까지 반영했다. GitHub에서 연속 진행은 통과했으나 데스크톱 7개 검사가 추가로 실패했다.
