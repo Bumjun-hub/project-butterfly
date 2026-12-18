@@ -183,7 +183,7 @@ E2E는 `127.0.0.1:3100`을 사용하고 서버를 직접 시작/종료합니다.
 - Vitest, Playwright, Biome, 재현 가능한 npm lockfile, GitHub Actions QA 설정.
 - 제품 설계, 규칙의 책임, Snapshot 분기, 원본 보존 이전 전략 문서.
 
-Three.js를 직접 사용해 지형과 건물을 생성합니다. Recharts, Motion, React Three Fiber, Drei는 필요할 때 도입합니다. AI API, 로그인, Spring Boot, DB, Docker는 이번 범위에 포함하지 않았습니다. 공개 버전은 Vercel Hobby에 수동 배포했습니다.
+Three.js를 직접 사용해 지형과 건물을 생성합니다. Recharts, Motion, React Three Fiber, Drei는 필요할 때 도입합니다. AI API, 로그인, Spring Boot, DB, Docker는 이번 범위에 포함하지 않았습니다. Vercel Hobby 프로젝트에 GitHub 저장소를 연결했습니다. `main`에 푸시하면 Vercel에서 프로덕션 빌드를 시작하고, 성공하면 기존 공개 주소에 반영합니다.
 
 ## 디렉터리
 

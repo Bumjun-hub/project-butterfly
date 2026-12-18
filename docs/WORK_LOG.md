@@ -2,6 +2,12 @@
 
 페이즈별 변경과 판단 근거를 기록한다. 실행 명령과 세부 결과는 [검증 기록](VERIFICATION.md)에 정리한다.
 
+## 2026-12-18 · 포트폴리오 공개 준비 · GitHub 자동 배포 연결
+
+- GitHub 앱의 저장소 접근 허용 후 기존 Vercel Hobby 프로젝트에서 Git 연결을 완료했다. 프로젝트와 공개 도메인은 그대로 유지했다.
+- Vercel API에서 연결한 저장소가 Bumjun-hub/project-butterfly이고 프로덕션 브랜치가 main임을 확인했다. 원격 main과 문서 변경에서 환경 파일과 인증 정보 포함 여부를 점검했다.
+- 연결 직후에는 첫 수동 배포만 조회됐다. 다음 검증은 main 푸시 후 GitHub 커밋과 Vercel의 프로덕션 배포를 대조하고 공개 주소의 응답을 확인하는 것이다.
+
 ## 2026-12-18 · 포트폴리오 공개 준비 · Vercel 첫 배포
 
 - [공개 게임](https://project-butterfly-psi.vercel.app/)과 [소개](https://project-butterfly-psi.vercel.app/about)를 Vercel Hobby에 배포했다. 앞선 [GitHub Actions 검사](https://github.com/Bumjun-hub/project-butterfly/actions/runs/50232263591)도 성공했다.
