@@ -68,11 +68,15 @@ test("shows a responsive island, progresses one year, and exposes annual account
 test("stops at harvest, applies a decision once and unlocks the academy", async ({
   page,
 }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await newWorld(page);
+  await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
   await page.getByRole("button", { name: "5배속" }).click();
   await page.getByRole("button", { name: "자동 진행" }).click();
+  await page.clock.runFor(24 * 200);
   const modal = page.getByRole("dialog");
-  await expect(modal).toHaveAccessibleName("창고를 채운 곡식", { timeout: 12000 });
+  await expect(modal).toHaveAccessibleName("창고를 채운 곡식");
   await expect(modal).toContainText("식량 −30");
   await expect(modal).toContainText("국고를 더 써야");
   await page.screenshot({ path: testInfo.outputPath("choice.png") });
@@ -87,7 +91,8 @@ test("stops at harvest, applies a decision once and unlocks the academy", async 
   const recap = page.getByRole("button", { name: /결과 보기/ });
   await expect(recap).toContainText("기술 +3");
   await expect(recap).toContainText("국가 재정 -8");
-  await expect(page.locator(".calendar b")).not.toHaveText("1월");
+  await page.clock.runFor(500);
+  await expect(page.locator(".calendar b")).toHaveText("2월");
   await page.screenshot({ path: testInfo.outputPath("choice-recap.png") });
   await recap.click();
   await expect(modal).toHaveAccessibleName("선택 결과");

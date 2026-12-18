@@ -92,7 +92,7 @@ test("watches the village without spending years and builds a new house after gr
   await page.keyboard.press("Escape");
   await expect(map).toHaveAttribute("data-activity", "building");
   await page.screenshot({ path: info.outputPath("building.png") });
-  await expect(map).toHaveAttribute("data-activity", "walking", { timeout: 10000 });
+  await expect(map).toHaveAttribute("data-activity", "walking", { timeout: 30000 });
   await expect(page.locator(".date strong")).toHaveText("6년");
   await click("관찰 종료");
   await expect(map).toHaveAttribute("data-activity", "still");

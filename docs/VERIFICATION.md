@@ -1,5 +1,11 @@
 # 실행 검증 기록
 
+## 2026-12-18 · GitHub Actions 데스크톱 검사 안정화
+
+- d9ad320에서 npm.cmd run check의 린트, 타입 검사, 단위 테스트 131개와 빌드가 통과했다. 샌드박스의 Chromium 경로 오류로 E2E는 설치된 브라우저로 별도 실행해 44개가 통과했다.
+- [GitHub 두 번째 실행](https://github.com/Bumjun-hub/project-butterfly/actions/runs/50230990757)에서 37개 통과, 데스크톱 7개 실패를 확인했다. 저장 복원, 평행세계 두 건, 인과관계, 주민 추적, 준공, 풍년 자동 정지가 해당한다.
+- 설정 수정 후 npm.cmd run lint와 npm.cmd run typecheck가 통과했다. Windows에서 CI=1로 npm.cmd run test:e2e -- --retries=0 --reporter=list를 실행해 두 화면 44개 검사가 1.8분에 통과했다.
+
 ## 2026-12-18 · 건물과 주민의 생산 기여
 
 - npm.cmd run lint, npm.cmd run typecheck, npm.cmd test를 실행했다. 20개 파일에서 131개 검사가 통과했다. 맑은 해와 강수, 일손 부족, 실제 부패량 상한, 목표와 연구 한도, 저장 변조와 이전 규칙 재생을 검사했다.

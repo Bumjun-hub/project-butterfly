@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test.use({ reducedMotion: "reduce" });
+
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 test("keeps the original decision, compares outcomes and switches after reloading the family", async ({

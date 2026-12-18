@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
+test.use({ reducedMotion: "reduce" });
+
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
 }
