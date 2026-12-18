@@ -1,8 +1,10 @@
 .game {
   --ink: #fff8e8;
   --brass: #ffd764;
-  --muted: #bccac7;
-  --rule: #e8cb9038;
+  --muted: #cddbd6;
+  --hud: #08262bf5;
+  --rim: #efd29569;
+  --rule: #e8cb904d;
   --edge: clamp(20px, 2.1vw, 52px);
   --display: Georgia, "Batang", "AppleMyungjo", "Noto Serif KR", serif;
   --shade: 0 2px 5px #001613ef, 0 0 15px #001919c9;
@@ -72,6 +74,20 @@
   text-shadow: var(--shade);
   pointer-events: none;
 }
+.game-bar::before {
+  content: "";
+  position: absolute;
+  inset: -32px calc(-1 * var(--edge));
+  z-index: -1;
+  background: linear-gradient(#041b20fa 20%, #041b20d4 64%, transparent);
+}
+.game-bar::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -6px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--rim) 15% 85%, transparent);
+}
 .game-bar > * {
   pointer-events: auto;
 }
@@ -86,6 +102,7 @@
   min-width: 0;
 }
 .era {
+  color: #ffdf92;
   font-size: clamp(13px, 1vw, 19px);
   font-weight: 500;
 }
@@ -105,7 +122,17 @@
 .stock {
   justify-content: space-evenly;
   gap: 1vw;
-  align-self: start;
+  align-self: center;
+}
+.stock-count {
+  display: grid;
+  gap: 3px;
+}
+.stock-count > span {
+  color: #f7e4bb;
+  font-size: clamp(13px, 0.93vw, 17px);
+  font-weight: 600;
+  white-space: nowrap;
 }
 .stock-item {
   gap: clamp(6px, 0.85vw, 17px);
@@ -116,18 +143,26 @@
   filter: drop-shadow(0 2px 4px #031a1a55);
 }
 .stock-item strong {
-  font: bold clamp(22px, 1.95vw, 38px) / 1 "Times New Roman", serif;
+  font:
+    bold clamp(22px, 1.95vw, 38px) / 1 "Times New Roman",
+    serif;
 }
 .tools {
   justify-self: end;
-  gap: clamp(6px, 1.5vw, 32px);
-  align-self: start;
+  gap: clamp(4px, 0.7vw, 18px);
 }
 .tools button {
-  width: clamp(38px, 3vw, 55px);
-  height: clamp(40px, 3vw, 60px);
-  font-size: clamp(26px, 2.15vw, 40px);
-  filter: drop-shadow(0 2px 3px #001619);
+  flex-direction: column;
+  gap: 3px;
+  min-width: clamp(44px, 3.55vw, 66px);
+  min-height: 46px;
+  font-size: clamp(22px, 1.7vw, 32px);
+  text-shadow: inherit;
+}
+.tools span {
+  font-size: clamp(13px, 0.92vw, 16px);
+  font-weight: 600;
+  white-space: nowrap;
 }
 .seascape,
 .chart,
@@ -154,7 +189,7 @@
 .game .crew-select {
   position: absolute;
   z-index: 2;
-  top: clamp(64px, 5.1vw, 108px);
+  top: calc(clamp(12px, 1.7vh, 24px) + clamp(64px, 5.2vw, 106px));
   left: var(--edge);
   width: 166px;
   min-height: 36px;
@@ -164,18 +199,19 @@
   color: var(--brass);
   background: #04272ef2;
   font: inherit;
-  font-size: 13px;
+  font-size: 14px;
   cursor: pointer;
 }
 .game .daylight {
   position: absolute;
   z-index: 2;
-  top: clamp(64px, 5.1vw, 108px);
+  top: calc(clamp(12px, 1.7vh, 24px) + clamp(64px, 5.2vw, 106px));
   right: var(--edge);
   min-height: 36px;
   padding: 0 10px;
   border-radius: 18px;
-  background: #04272ed9;
+  border: 1px solid var(--rim);
+  background: var(--hud);
   color: var(--ink);
   font-size: 14px;
   font-weight: 600;
@@ -244,8 +280,9 @@
   font-size: 29px;
   filter: drop-shadow(0 1px 3px #03282c);
 }
-.map-tools[open] {
-  background: #092321e8;
+.map-tools {
+  border: 1px solid var(--rim);
+  background: var(--hud);
   border-radius: 20px;
 }
 .zoom {
@@ -312,7 +349,7 @@
   align-items: center;
   gap: 10px;
   background: #092329e6;
-  font-size: 13px;
+  font-size: 14px;
   border-radius: 6px;
   padding: 0 10px;
 }
@@ -338,6 +375,11 @@
 }
 .watch-panel {
   position: absolute;
+  background: var(--hud);
+  border: 1px solid var(--rim);
+  border-radius: 7px;
+  padding: 7px 12px 9px;
+  box-shadow: 0 4px 12px #0010124d;
   left: 46px;
   bottom: 47px;
   white-space: nowrap;
@@ -346,21 +388,22 @@
   font-weight: 600;
 }
 .watch-panel button {
-  font-size: 1.3em;
+  color: var(--brass);
+  font-size: 1.15em;
   pointer-events: auto;
   text-shadow: inherit;
   padding: 0 6px 4px 0;
 }
 .watch-panel span {
   display: block;
-  border-top: 2px solid var(--brass);
+  border-top: 1px solid var(--rim);
   min-width: 108px;
   padding-top: 4px;
 }
 .watch-panel:before {
   content: "";
   position: absolute;
-  top: calc(100% - 1.4em - 5px);
+  top: calc(100% - 1.4em - 12px);
   right: 100%;
   width: 78px;
   transform-origin: right;
@@ -381,14 +424,19 @@
 .clock {
   position: absolute;
   z-index: 2;
-  bottom: clamp(22px, 4.8vh, 56px);
+  bottom: clamp(16px, 3vh, 42px);
   right: var(--edge);
   text-align: center;
   text-shadow: var(--shade);
   white-space: nowrap;
 }
 .timeline {
-  gap: clamp(14px, 1.5vw, 30px);
+  background: linear-gradient(180deg, #133337f7, #071f24fa);
+  border: 1px solid var(--rim);
+  box-shadow: 0 5px 24px #00171966;
+  padding: 7px 14px;
+  border-radius: 12px;
+  gap: clamp(10px, 1vw, 20px);
   justify-content: flex-end;
 }
 .timeline button {
@@ -424,7 +472,7 @@
 }
 .rates,
 .steps {
-  gap: clamp(6px, 1vw, 22px);
+  gap: clamp(3px, 0.4vw, 9px);
 }
 .rates button {
   font-size: clamp(17px, 1.45vw, 28px);
@@ -433,14 +481,30 @@
   height: clamp(42px, 3.2vw, 66px);
   border-bottom: 3px solid transparent;
 }
+.rates button[aria-pressed="true"] {
+  background: #ffd7641c;
+  border-radius: 5px 5px 0 0;
+}
+.steps > button span {
+  font-size: 15px;
+  font-weight: 600;
+}
 .steps > button {
   font-size: clamp(23px, 1.85vw, 38px);
   min-width: 34px;
   height: 42px;
 }
 .month-step {
-  font-size: 14px;
+  border: 1px solid var(--rim);
+  border-radius: 6px;
+  padding-left: 7px;
+  font-size: 15px;
   color: var(--ink);
+}
+.running-label {
+  width: 95px;
+  color: var(--brass);
+  font-weight: 600;
 }
 .month-step > button {
   height: 40px;
@@ -490,23 +554,24 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px 12px;
-  font-size: 13px;
+  font-size: 14px;
   margin: 10px 0;
 }
 .clock .recap {
   max-width: min(500px, 100%);
   border: 1px solid #e2c07c66;
   background: linear-gradient(155deg, #203431fa, #101e20fa);
+  line-height: 1.55;
   padding: 10px 14px;
   gap: 12px;
-  font-size: 12px;
+  font-size: 13px;
   text-align: left;
   color: var(--ink);
 }
 .recap .deltas {
   margin: 4px 0 0;
   gap: 2px 10px;
-  font-size: 12px;
+  font-size: 13px;
 }
 .recap svg,
 .recap .awards,
@@ -525,7 +590,7 @@
 }
 .world-panel .choice-playback {
   color: var(--brass);
-  font-size: 13px;
+  font-size: 14px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .recap .deltas,
@@ -539,13 +604,17 @@
     transform: translateY(5px);
   }
 }
+.recap .echo,
+.recap .awards {
+  text-wrap: balance;
+}
 .game .age {
   display: flex;
   align-items: center;
   gap: 9px;
   font-weight: 600;
   color: var(--brass);
-  font-size: 12px;
+  font-size: 13px;
   letter-spacing: 1.6px;
 }
 .age i {
@@ -574,10 +643,10 @@
 }
 .indicator {
   display: grid;
-  grid-template-columns: 18px 28px 1fr 27px;
+  grid-template-columns: 18px 32px 1fr 32px;
   gap: 9px;
   align-items: center;
-  font-size: 13px;
+  font-size: 14px;
   color: #e0e5dc;
 }
 .indicator strong {
@@ -626,7 +695,7 @@
   height: 49px;
   gap: 10px;
   justify-content: flex-start;
-  font-size: 13px;
+  font-size: 14px;
 }
 .reports b {
   font:
@@ -676,13 +745,13 @@
 }
 .world-panel p,
 .risk {
-  color: #becbc5;
-  font-size: 14px;
+  color: var(--muted);
+  font-size: 15px;
   line-height: 1.7;
 }
 .world-panel label {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   margin: 19px 0 9px;
 }
 .world-panel input:not([type="checkbox"]) {
@@ -723,7 +792,7 @@
   color: var(--muted);
   display: flex;
   margin: 18px auto 0;
-  font-size: 13px;
+  font-size: 14px;
   padding: 5px;
 }
 .world-panel a {
@@ -768,11 +837,42 @@
   padding: 13px 0;
   border-top: 1px solid var(--rule);
   color: var(--muted);
-  font-size: 13px;
+  font-size: 14px;
 }
 .ledger dd {
   margin: 0;
   color: var(--ink);
+}
+.game .world-panel[data-panel="event"] {
+  width: min(94vw, 680px);
+  padding-top: 18px;
+}
+.world-panel[data-panel="event"] h2 {
+  margin: 4px 0 6px;
+}
+.world-panel .choice-playback {
+  margin-top: 5px;
+}
+.choice-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.choice-summary .deltas {
+  margin: 0;
+  font-weight: 600;
+  gap: 3px 10px;
+}
+.choices .echo,
+.choices .awards {
+  margin: 3px 0;
+  line-height: 1.55;
+}
+.choices .echo {
+  color: #b3e2df;
 }
 .choices {
   display: grid;
@@ -783,17 +883,19 @@
   border: 1px solid var(--rule);
   border-radius: 6px;
   background: #1220208a;
-  padding: 14px;
+  padding: 13px 16px;
   display: block;
+  min-width: 0;
   text-align: left;
   line-height: 1.5;
 }
-.choices button:hover {
+.choices button:is(:hover, :focus-visible) {
   border-color: var(--brass);
   background: #d4b16b0e;
 }
 .choices strong {
-  font-size: 15px;
+  color: var(--ink);
+  font-size: 17px;
 }
 .positive {
   color: #a1d7ae;
@@ -805,10 +907,14 @@
 .world-panel .awards {
   display: block;
   color: var(--brass);
-  font-size: 13px;
+  font-size: 14px;
+}
+.risk b {
+  color: #ffc5ac;
+  margin-right: 4px;
 }
 .risk {
-  font-size: 12px;
+  font-size: 14px;
   display: block;
   margin-top: 4px;
 }
@@ -824,31 +930,45 @@
     transition: none;
   }
 }
-@media (min-width: 1001px) {
-  .month-step {
-    position: absolute;
-    right: calc(100% + 1.2vw);
+@media (max-width: 1160px) {
+  .steps > button span {
+    display: none;
+  }
+  .tools {
+    gap: 3px;
+  }
+  .residents {
+    gap: 10px;
+  }
+  .residents fieldset {
+    gap: 6px;
   }
 }
 @media (max-width: 1000px) {
   .game {
     --edge: 16px;
   }
-  .residents {
-    gap: 10px;
-  }
   .residents img {
     width: 46px;
   }
   .timeline {
-    gap: 10px;
+    padding: 5px 8px;
+    gap: 7px;
   }
   .rates,
   .steps {
     gap: 4px;
   }
-  .month-step > :where(button) span {
+  .tools span,
+  .month-step > :where(button) svg {
     display: none;
+  }
+  .running-label {
+    width: 66px;
+  }
+  .tools button {
+    min-width: 36px;
+    min-height: 40px;
   }
   .tools {
     gap: 2px;
@@ -859,25 +979,37 @@
 }
 @media (max-width: 800px) and (orientation: portrait), (max-width: 660px) {
   .game {
-    min-height: 630px;
+    min-height: 540px;
     --edge: 14px;
+  }
+  .game-bar::after {
+    bottom: -7px;
   }
   .game-bar {
     grid-template-columns: minmax(0, 1fr) auto;
     top: 12px;
-    row-gap: 12px;
+    row-gap: 6px;
+  }
+  .tools {
+    gap: 4px;
   }
   .tools button {
-    font-size: 23px;
-    width: 36px;
+    font-size: 21px;
+    width: 38px;
   }
   .stock {
     grid-area: 2 / 1 / 3 / -1;
     justify-content: space-between;
     gap: 4px;
   }
+  .stock-count {
+    gap: 1px;
+  }
+  .stock-count > span {
+    font-size: 12px;
+  }
   .stock-item {
-    gap: 5px;
+    gap: 4px;
   }
   .stock-item img {
     width: clamp(27px, 8.3vw, 44px);
@@ -889,7 +1021,7 @@
     gap: 7px;
   }
   .era {
-    font-size: 12px;
+    font-size: 13px;
   }
   .game h1 {
     font-size: 22px;
@@ -899,13 +1031,13 @@
     bottom: 116px;
   }
   .game .crew-select {
-    top: 113px;
+    top: 116px;
     width: min(45vw, 164px);
-    font-size: 12px;
+    font-size: 13px;
   }
   .game .daylight {
-    top: 113px;
-    font-size: 12px;
+    top: 116px;
+    font-size: 13px;
     padding: 0 7px;
     gap: 4px;
   }
@@ -936,11 +1068,11 @@
     gap: clamp(6px, 2vw, 14px);
   }
   .residents :where(fieldset) button {
-    font-size: 12px;
+    font-size: 13px;
     padding-bottom: 5px;
   }
   .residents .observe {
-    font-size: 12px;
+    font-size: 13px;
     flex-direction: column;
     gap: 5px;
   }
@@ -948,14 +1080,19 @@
     bottom: auto;
     left: var(--edge);
     top: 113px;
-    font-size: 12px;
+    font-size: 13px;
   }
   .clock {
-    bottom: 18px;
+    bottom: 12px;
     left: var(--edge);
     right: var(--edge);
   }
+  .month-step {
+    padding-left: 0;
+    border: none;
+  }
   .timeline {
+    padding: 6px;
     justify-content: space-between;
     gap: 4px;
     max-width: 520px;
@@ -981,10 +1118,11 @@
     width: 42px;
   }
   .month-step > button {
-    min-width: 25px;
+    font-size: 13px;
+    min-width: 32px;
   }
   .month-step summary {
-    width: 22px;
+    width: 26px;
   }
   .steps > button {
     min-width: 30px;
@@ -998,8 +1136,14 @@
     margin: 0 auto 10px;
     padding: 9px 11px;
   }
+  .choices button {
+    padding: 12px;
+  }
+  .choices strong {
+    font-size: 16px;
+  }
   .clock .recap {
-    font-size: 11px;
+    font-size: 13px;
     gap: 6px;
   }
   .month-step :where(details) button {
@@ -1011,11 +1155,71 @@
   .ledger {
     gap: 0 12px;
   }
-  .watch-panel {
-    font-size: 13px;
+  .tracking .watch-panel,
+  .tracking[data-side="left"] .watch-panel {
+    left: 0;
+    right: auto;
+    bottom: 33px;
+    transform: translateX(-50%);
+    text-align: center;
+    font-size: 14px;
+  }
+  .watch-panel::before {
+    display: none;
   }
   .watch-panel span {
     min-width: 72px;
+  }
+}
+@media (min-width: 380px) and (max-width: 800px) and (orientation: portrait) {
+  .tools button {
+    min-width: 42px;
+    width: auto;
+    gap: 2px;
+  }
+  .tools span {
+    display: block;
+    font-size: 12px;
+  }
+  .residents :where(fieldset) button,
+  .residents .observe {
+    font-size: 14px;
+  }
+}
+/* Leave the tracked villager visible while the last decision is still available. */
+@media (max-width: 800px), (max-height: 520px) {
+  .chart[data-following="true"] + .clock .recap-body > :not(strong) {
+    display: none;
+  }
+  .chart[data-following="true"] + .clock .recap-body {
+    min-width: 0;
+  }
+  .chart[data-following="true"] + .clock .recap-body strong {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 660px) and (max-height: 700px) {
+  .watch-panel {
+    padding: 5px 9px;
+  }
+  .watch-panel button {
+    padding: 0 7px 0 0;
+    font-size: 14px;
+  }
+  .watch-panel span {
+    display: inline-block;
+    border: 0;
+    padding: 0;
+  }
+  .tracking .watch-panel,
+  .tracking[data-side="left"] .watch-panel {
+    bottom: 25px;
+  }
+  .game .crew-select ~ .village-motion {
+    top: 155px;
   }
 }
 @media (max-width: 385px) {
@@ -1025,11 +1229,23 @@
 }
 @media (max-width: 800px) and (orientation: portrait), (max-width: 660px) {
   .game .crew-select ~ .village-motion {
-    top: 156px;
+    top: 158px;
   }
 }
 @media (max-width: 370px) {
+  .game {
+    --edge: 9px;
+  }
+  .timeline {
+    gap: 2px;
+    padding: 5px 4px;
+  }
+  .running-label {
+    width: 56px;
+    font-size: 13px;
+  }
   .tools button {
+    min-width: 31px;
     width: 31px;
   }
   .weather {
@@ -1052,6 +1268,10 @@
   .game {
     --edge: 10px;
   }
+  .game-bar {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) 138px;
+    column-gap: 6px;
+  }
   .game h1 {
     font-size: 19px;
   }
@@ -1067,7 +1287,16 @@
   .stock-item img {
     width: 27px;
   }
+  .stock-count > span {
+    font-size: 12px;
+  }
+  .month-step {
+    padding-left: 0;
+    border: none;
+    font-size: 13px;
+  }
   .tools button {
+    min-width: 32px;
     width: 32px;
     font-size: 22px;
   }
@@ -1075,7 +1304,7 @@
     width: 40px;
   }
   .residents .observe {
-    font-size: 12px;
+    font-size: 13px;
     flex-direction: column;
   }
   .rates button {

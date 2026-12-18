@@ -172,7 +172,7 @@ function Island({
     setAngle(homeAngle + 360 * Math.round((angle - homeAngle) / 360));
   }
   return (
-    <div className="chart">
+    <div className="chart" data-following={focus !== null}>
       {!flat && plan.village.buildings.length > 0 && (
         <select
           className="crew-select"
@@ -386,7 +386,7 @@ function DecisionNotice({ game }: { game: GameSession }) {
   return (
     <button type="button" className="notice recap" onClick={() => game.open("result")}>
       <Icon name="sparkle" size={17} />
-      <span>
+      <span className="recap-body">
         <strong>
           {decision.year}년 · {decision.choice}
         </strong>
@@ -473,6 +473,7 @@ function Clock({ game, phase }: { game: GameSession; phase: Phase }) {
           ))}
         </div>
         <div className="steps">
+          {running && <span className="running-label">진행 중</span>}
           <div className="month-step" hidden={running}>
             <button
               type="button"
@@ -518,6 +519,7 @@ function Clock({ game, phase }: { game: GameSession; phase: Phase }) {
             title="다음 사건"
           >
             <FastForwardIcon weight="fill" aria-hidden="true" />
+            <span>다음 사건</span>
           </button>
         </div>
       </div>
@@ -585,13 +587,17 @@ export function Game() {
                 unoptimized
                 draggable={false}
               />
-              <strong>{world.resources[id].toLocaleString("ko-KR")}</strong>
+              <span className="stock-count">
+                <span aria-hidden="true">{label}</span>
+                <strong>{world.resources[id].toLocaleString("ko-KR")}</strong>
+              </span>
             </div>
           ))}
         </div>
         <div className="tools">
           <button type="button" aria-label="연대기" title="연대기" onClick={() => open("history")}>
             <BookOpenIcon />
+            <span>연대기</span>
           </button>
           <button
             type="button"
@@ -600,6 +606,7 @@ export function Game() {
             onClick={() => open("branches")}
           >
             <GitForkIcon />
+            <span>평행세계</span>
           </button>
           <button
             type="button"
@@ -608,6 +615,7 @@ export function Game() {
             onClick={() => open("storage")}
           >
             <FloppyDiskIcon />
+            <span>저장</span>
           </button>
           <button
             type="button"
@@ -616,6 +624,7 @@ export function Game() {
             onClick={() => open("menu")}
           >
             <ListIcon />
+            <span>메뉴</span>
           </button>
         </div>
       </header>

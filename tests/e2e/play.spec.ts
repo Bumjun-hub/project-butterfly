@@ -39,7 +39,12 @@ test("shows a responsive island, progresses one year, and exposes annual account
   await expect(page.getByRole("img", { name: /섬 지도 · 인구 100명/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "자동 진행" })).toBeVisible();
   await expect(page.locator(".indicator")).toHaveCount(0);
-  await expect(page.locator(".stock-item")).toHaveCount(4);
+  const labels = page.locator(".stock-count > span");
+  await expect(labels).toHaveText(["인구", "식량", "국가 재정", "영토"]);
+  for (const item of await labels.all()) await expect(item).toBeVisible();
+  await expect(page.locator(".month-step > button span")).toBeVisible();
+  await expect(page.locator(".tools span")).toHaveText(["연대기", "평행세계", "저장", "메뉴"]);
+  await expect(page.locator(".tools span").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
   );
@@ -78,6 +83,10 @@ test("stops at harvest, applies a decision once and unlocks the academy", async 
   const modal = page.getByRole("dialog");
   await expect(modal).toHaveAccessibleName("창고를 채운 곡식");
   await expect(modal).toContainText("식량 −30");
+  const study = modal.getByRole("button", { name: /판매 대금/ });
+  await expect(study.locator(".choice-summary")).toContainText("국가 재정 −8");
+  await expect(study.locator(".risk")).toContainText("주의");
+  expect(await modal.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await expect(modal).toContainText("국고를 더 써야");
   await page.screenshot({ path: testInfo.outputPath("choice.png") });
   await page.keyboard.press("Escape");

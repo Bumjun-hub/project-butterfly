@@ -115,30 +115,34 @@ function Event({ game }: { game: GameSession }) {
             key={choice.id}
             onClick={() => game.choose(game.world, event.eventId, choice.id)}
           >
-            <strong>{choice.title}</strong>
-            {preview(choice.id)}
-            <span className="deltas">
-              {choice.effects.map((effect) => (
-                <span
-                  key={effect.target}
-                  className={effect.direction === "increase" ? "positive" : "negative"}
-                >
-                  {label(effect.target)}{" "}
-                  {effect.cost !== undefined
-                    ? `−${effect.cost}`
-                    : effect.direction === "increase"
-                      ? "↑"
-                      : "↓"}
-                </span>
-              ))}
+            <span className="choice-summary">
+              <strong>{choice.title}</strong>
+              <span className="deltas">
+                {choice.effects.map((effect) => (
+                  <span
+                    key={effect.target}
+                    className={effect.direction === "increase" ? "positive" : "negative"}
+                  >
+                    {label(effect.target)}{" "}
+                    {effect.cost !== undefined
+                      ? `−${effect.cost}`
+                      : effect.direction === "increase"
+                        ? "↑"
+                        : "↓"}
+                  </span>
+                ))}
+              </span>
             </span>
+            {preview(choice.id)}
             <Changes value={choice.civilization} />
             {choice.scheduled.map((s) => (
               <span className="echo" key={s.id}>
                 {s.dueTick}년 판정 · {CONSEQUENCES[s.kind].title}
               </span>
             ))}
-            <span className="risk">{choice.risk}</span>
+            <span className="risk">
+              <b>주의</b> {choice.risk}
+            </span>
           </button>
         ))}
       </div>
@@ -472,6 +476,7 @@ export function Panel({ game }: { game: GameSession }) {
   const year = panel === "result" ? game.decision?.year : world.tick;
   return (
     <dialog
+      data-panel={panel}
       className={
         panel === "branches" && game.others.length ? "world-panel parallel-panel" : "world-panel"
       }

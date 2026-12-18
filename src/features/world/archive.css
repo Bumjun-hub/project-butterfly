@@ -1,7 +1,7 @@
 .game .echo {
   display: block;
   color: var(--brass);
-  font-size: 13px;
+  font-size: 14px;
   margin-top: 6px;
 }
 .cause-picker {
@@ -17,7 +17,7 @@
 .game .archive-link {
   gap: 6px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
 }
 .archive-link svg {
   color: var(--brass);
@@ -64,7 +64,7 @@
 .chronicle p,
 .storage p {
   margin-top: 4px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .chronicle .chosen {
   margin: 9px 0;
@@ -77,7 +77,7 @@
 .game .archive-action {
   padding: 8px 12px;
   min-height: 38px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--brass);
   border: 1px solid var(--rule);
   border-radius: 5px;
@@ -138,14 +138,8 @@
   .archive-link span {
     display: none;
   }
-  .game .tools {
-    gap: 14px;
-  }
 }
 @media (max-width: 580px) {
-  .game .tools {
-    gap: 11px;
-  }
   .game .archive-link {
     width: 25px;
   }
