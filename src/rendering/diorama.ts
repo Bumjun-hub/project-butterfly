@@ -18,6 +18,7 @@ import { daylight } from "./daylight";
 import type { Point } from "./geometry";
 import { precipitation, seasonOf, taskFor, type Landscape, type LightMode } from "./landscape";
 import { adaptiveResolution } from "./resolution";
+import type { Routine } from "./residents";
 import { seasonalLayer } from "./seasons";
 import { villageLife } from "./life";
 import { meadow, terrain } from "./terrain";
@@ -93,7 +94,7 @@ export function createIslandScene() {
       life.refresh(seed, village, grow && !reset);
       rebuildVillage(plan);
     }
-    life.animate(0);
+    if (reset || !grow || changed) life.animate(0);
     if (reset || !grow) lighting.update("자동", weather === "rain", 0, true, false);
     previous = plan;
     return changed || reset || !grow;
@@ -109,8 +110,8 @@ export function createIslandScene() {
     light.shadow.dispose();
     scene.clear();
   }
-  function animate(delta: number) {
-    if (!life.animate(delta) || !previous) return false;
+  function animate(delta: number, conditions?: Routine) {
+    if (!life.animate(delta, conditions) || !previous) return false;
     rebuildVillage(previous);
     return true;
   }
@@ -247,7 +248,8 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     if (resolution.sample(elapsed, moving)) sizeBuffer();
     if (moving) {
       burst = Math.max(0, burst - delta);
-      if (model.animate(delta)) renderer.shadowMap.needsUpdate = true;
+      if (model.animate(delta, { phase: sky.routinePhase, weather }))
+        renderer.shadowMap.needsUpdate = true;
     }
     const blend = 1 - Math.exp(-delta / 0.075);
     const move = (value: number, to: number) =>
@@ -256,7 +258,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const person = target.focus === null ? undefined : model.poses[target.focus];
     const text =
       person && target.focus !== null
-        ? taskFor(target.focus, month, person.work > 0.08, person.returning)
+        ? person.task || taskFor(target.focus, month, person.work > 0.08, person.returning)
         : "";
     if (text !== task) {
       task = text;

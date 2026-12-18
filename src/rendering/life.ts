@@ -1,7 +1,7 @@
 import { Color, Group, type Material, Mesh, MeshLambertMaterial } from "three";
 import { Facets } from "./geometry";
 import type { Landscape } from "./landscape";
-import { arm, head, residents } from "./residents";
+import { arm, head, residents, type Routine } from "./residents";
 import { sailboat } from "./terrain";
 import { type BuildingPart, homes, house, sails, crops } from "./village";
 
@@ -237,12 +237,14 @@ export function villageLife(material: Material) {
     previousLevel = v.technology;
     pivot.visible = count > 0 && v.age !== "settlement";
   }
-  function animate(delta: number) {
+  let currentRoutine: Routine | undefined;
+  function animate(delta: number, conditions = currentRoutine) {
+    currentRoutine = conditions;
     seconds += delta;
     const blend = 1 - Math.exp(-delta * 6);
     leaves.color.lerp(tint, blend);
     for (const field of fields) field.scale.y += (height - field.scale.y) * blend;
-    people.animate(seconds, count);
+    people.animate(delta, previous, conditions);
     blades.rotation.z = -seconds * 0.93;
     boats.forEach((boat, i) => {
       const wave = seconds * 1.71 + i * 2;
@@ -272,6 +274,8 @@ export function villageLife(material: Material) {
     },
     reset() {
       seconds = 0;
+      currentRoutine = undefined;
+      people.reset();
     },
     dispose() {
       people.dispose();

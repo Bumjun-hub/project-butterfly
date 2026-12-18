@@ -133,7 +133,10 @@ export function daylight(sun: DirectionalLight, sky: HemisphereLight) {
     lanterns.visible = material.opacity > 0.01;
     pools.visible = lanterns.visible && lanterns.children.length > 0;
     spill.opacity = material.opacity * 0.4;
-    return { phase: mix < 0.5 ? from : to, glow: material.opacity, changing: remaining > 0 };
+    const phase = mix < 0.5 ? from : to;
+    // Give the dock crew time to reach the fire before heading home.
+    const routinePhase = mode === "자동" && hour >= 19.5 && hour < 22 ? "노을" : phase;
+    return { phase, routinePhase, glow: material.opacity, changing: remaining > 0 };
   }
   return {
     lanterns,

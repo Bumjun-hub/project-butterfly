@@ -9,6 +9,8 @@ import {
   Vector3,
 } from "three";
 import { element, Facets, type Point, tau } from "./geometry";
+import type { LightMode, precipitation } from "./landscape";
+import { hearth, type homes } from "./village";
 
 // Feet follow the wooden deck, stair treads and the two lanes around the well.
 function route(speed: number, offset: number, ...points: Point[]) {
@@ -19,7 +21,7 @@ function route(speed: number, offset: number, ...points: Point[]) {
     0.28,
   );
   const length = curve.getLength();
-  return { curve, length, duration: length / speed, offset };
+  return { curve, length, duration: length / speed, offset, points };
 }
 const paths = [
   route(
@@ -121,13 +123,7 @@ export function walk(index: number, seconds: number) {
     ease(Math.min(1, stop / 0.28)) * ease(Math.max(0, Math.min(1, (rest - 0.68 - stop) / 0.28)));
   const reach = work * (0.55 - 0.45 * Math.cos(stop * 6.2));
   const progress = returning ? 1 - fraction : fraction;
-  curve.getPointAt(progress, position);
-  // Keep shoes above the flat plank tops despite spline overshoot between ramps.
-  if (position.x >= -3.51 && position.x <= -1.89) position.y = 0.2;
-  else if (position.z > 4.86)
-    position.y = 0.124 - Math.min(9, Math.max(0, (position.z - 4.86) / 0.175 - 5)) * 0.068;
-  else position.y = Math.max(0.03, position.y);
-  curve.getTangentAt(progress, tangent);
+  sample(curve, progress);
   const yaw = Math.atan2(tangent.x, tangent.z) + Math.PI * ((returning ? 1 : 0) + turn);
   const weight = Math.min(1, Math.min(fraction, 1 - fraction) * duration * 6);
   const stride = Math.sin((fraction * length * tau) / 0.42) * weight;
@@ -144,6 +140,166 @@ export function walk(index: number, seconds: number) {
     reach,
     returning,
     load: returning ? 1 - shift : load + shift,
+    progress,
+    task: "",
+  };
+}
+
+function sample(curve: CatmullRomCurve3, progress: number) {
+  curve.getPointAt(progress, position);
+  // Keep shoes above the flat plank tops despite spline overshoot between ramps.
+  if (position.x >= -3.51 && position.x <= -1.89) position.y = 0.2;
+  else if (position.z > 4.86)
+    position.y = 0.124 - Math.min(9, Math.max(0, (position.z - 4.86) / 0.175 - 5)) * 0.068;
+  else position.y = Math.max(0.03, position.y);
+  curve.getTangentAt(progress, tangent);
+}
+
+export type Routine = {
+  phase: Exclude<LightMode, "자동">;
+  weather: ReturnType<typeof precipitation>;
+};
+const morning: Routine = { phase: "낮", weather: "clear" };
+type Plot = ReturnType<typeof homes>[number];
+function door(plot: Plot, side = 0): Point {
+  const { x, z, yaw, size } = plot;
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  const across = -0.17 * size + side;
+  const out = 0.43 * size + 0.16;
+  return [x + across * c + out * s, 0.03, z - across * s + out * c];
+}
+
+// Each work route joins two short spurs at its village end. Retrace the
+// current spur before changing destinations, even during rapid weather changes.
+function routine(id: number, plots: Plot[]) {
+  const job = element(paths, id);
+  const reverse = id === 0 || id === 3 || id === 6;
+  const hub = element(job.points, reverse ? job.points.length - 1 : 0);
+  const homePaths: Point[][] = [
+    [
+      [-0.35, 0.03, 1.08],
+      [-1.27, 0.03, 0.86],
+    ],
+    [
+      [1.04, 0.03, 1.49],
+      [1.12, 0.03, 0.62],
+    ],
+    [
+      [1.01, 0.03, 1.55],
+      [0.22, 0.03, 1.76],
+      [0.14, 0.03, 2.5],
+    ],
+    [
+      [-0.43, 0.03, 0.42],
+      [0.2, 0.03, 0.27],
+    ],
+    [
+      [0.54, 0.03, 2.42],
+      [1.13, 0.03, 2.64],
+    ],
+    [
+      [1.13, 0.03, 0.77],
+      [2.68, 0.03, 0.42],
+      [3.08, 0.03, -0.06],
+    ],
+    [
+      [0.12, 0.03, 2.36],
+      [-0.17, 0.03, 2.75],
+    ],
+    [[2.47, 0.03, 2.65]],
+  ];
+  const home = element(homePaths, id);
+  const lot = element([0, 1, 2, null, 3, 4, 2, 3], id);
+  if (lot !== null) home.push(door(element(plots, lot), id === 6 || id === 7 ? 0.35 : 0));
+  const shelter = route(1, 0, hub, ...home);
+  const seats: Record<number, Point> = {
+    1: [hearth[0] + 0.56, 0.03, hearth[2]],
+    2: [hearth[0] + 0.34, 0.03, hearth[2] + 0.44],
+    4: [hearth[0] - 0.08, 0.03, hearth[2] + 0.6],
+  };
+  const seat = seats[id];
+  const lane = 0.65 + id * 0.09;
+  const fire =
+    seat &&
+    route(
+      1,
+      0,
+      hub,
+      ...(id === 2 ? [[1.06, 0.03, 1.65] as Point] : []),
+      [lane, 0.03, 2.6],
+      [lane + 0.14, 0.03, 3.75],
+      [0.43, 0.03, 4.06],
+      ...(id === 4 ? [[-0.16, 0.03, 4.49] as Point] : []),
+      seat,
+    );
+  const half = job.duration + (id === 1 || id === 2 ? 3.6 : 1.95);
+  const departure = ((reverse ? 3 : 2) - job.offset) * half;
+  let clock = 0;
+  let branch = job;
+  let distance = 0;
+  let onDuty = true;
+  let yaw = walk(id, 0).yaw;
+  let steps = 0;
+  return (dt: number, { phase, weather }: Routine) => {
+    const wet = weather !== "clear";
+    const goal = wet || phase === "밤" ? shelter : phase === "노을" ? (fire ?? shelter) : job;
+    if (onDuty && goal === job) {
+      clock += dt;
+      const pose = walk(id, clock);
+      yaw +=
+        Math.atan2(Math.sin(pose.yaw - yaw), Math.cos(pose.yaw - yaw)) * (1 - Math.exp(-dt * 14));
+      pose.yaw = yaw;
+      return pose;
+    }
+    if (onDuty) {
+      branch = job;
+      const { progress } = walk(id, clock);
+      distance = (reverse ? 1 - progress : progress) * job.length;
+      onDuty = false;
+    }
+    if (distance === 0) branch = goal;
+    const outward = branch === goal && goal !== job;
+    const speed = wet ? 1.85 : phase === "노을" ? 1.7 : 1.31;
+    const before = distance;
+    distance = Math.min(branch.length, Math.max(0, distance + (outward ? 1 : -1) * speed * dt));
+    steps += Math.abs(distance - before);
+    const backwards = branch === job && reverse;
+    const progress = backwards ? 1 - distance / branch.length : distance / branch.length;
+    sample(branch.curve, progress);
+    const arrived = outward && distance === branch.length;
+    const facing =
+      arrived && goal === fire
+        ? Math.atan2(hearth[0] - position.x, hearth[2] - position.z)
+        : Math.atan2(tangent.x, tangent.z) + (outward === backwards ? Math.PI : 0);
+    yaw += Math.atan2(Math.sin(facing - yaw), Math.cos(facing - yaw)) * (1 - Math.exp(-dt * 14));
+    if (distance === 0 && goal === job) {
+      clock = departure;
+      onDuty = true;
+    }
+    let task = arrived ? "집 앞에서 쉬는 중" : "집으로 돌아가는 중";
+    if (goal === job) task = "일터로 돌아가는 중";
+    else if (goal === fire) task = arrived ? "모닥불에서 몸을 녹이는 중" : "모닥불로 가는 중";
+    else if (wet) {
+      const resting = weather === "snow" ? "눈을 피하는 중" : "비를 피하는 중";
+      task = arrived ? resting : "처마 밑으로 대피 중";
+    }
+    const warmth = arrived && goal === fire ? 0.65 + 0.12 * Math.sin(clock * 3 + id) : 0;
+    clock += dt;
+    return {
+      x: position.x,
+      y: position.y,
+      z: position.z,
+      yaw,
+      progress,
+      task,
+      stride: arrived ? 0 : Math.sin((steps * tau) / 0.42),
+      turn: 0,
+      work: warmth,
+      reach: warmth * 0.25,
+      returning: true,
+      load: 0,
+    };
   };
 }
 
@@ -231,13 +387,16 @@ export function residents(material: Material) {
   const batches = [faces, shirts, arms, legs, baskets, shadows, hoe, rod, line, bucket];
   const poses: ReturnType<typeof walk>[] = [];
   for (let i = 0; i < count; i++) shirts.setColorAt(i, element(colors, i));
-  function animate(seconds: number, homes: number) {
-    const people = Math.min(count, homes);
+  const schedules: ReturnType<typeof routine>[] = [];
+  function animate(delta: number, plots: Plot[], conditions: Routine = morning) {
+    const people = Math.min(count, plots.length);
+    schedules.length = people;
     poses.length = people;
     hoe.count = rod.count = line.count = bucket.count = 0;
     let loads = 0;
     for (let i = 0; i < people; i++) {
-      const pose = walk(i, seconds);
+      schedules[i] ??= routine(i, plots);
+      const pose = element(schedules, i)(delta, conditions);
       poses[i] = pose;
       const { x, y, z, yaw, stride, reach, work, returning, load } = pose;
       const fishing = i === 1 && !returning;
@@ -292,7 +451,7 @@ export function residents(material: Material) {
           tool.updateMatrix();
           line.setMatrixAt(0, tool.matrix);
         }
-        if (i === 4) {
+        if (i === 4 && !pose.task) {
           tool.position.set(0.062, -0.155, 0).applyMatrix4(joint.matrix);
           tool.scale.setScalar(0.84);
           tool.updateMatrix();
@@ -309,6 +468,9 @@ export function residents(material: Material) {
   return {
     group,
     poses,
+    reset() {
+      schedules.length = 0;
+    },
     animate,
     dispose() {
       for (const mesh of batches) {

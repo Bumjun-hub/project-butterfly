@@ -1,5 +1,10 @@
 # 실행 검증 기록
 
+## 2026-12-18 · 주민의 하루
+
+- `npm.cmd test -- tests/unit/routine.test.ts tests/unit/life.test.ts tests/unit/seasons.test.ts tests/unit/atmosphere.test.ts tests/unit/rendering.test.ts`로 5개 파일 17개 검사를 통과했다. 초기 검사에서 두 번째 대피 시 이전 길을 따라가던 문제를 찾아 수정했다. 변경 코드의 Biome 검사와 `tsc --noEmit`도 통과했다.
+- 기존 개발 서버와 별도 Chromium 하나로 1100×680에서 농부를 선택하고 노을, 밤, 새벽으로 전환했다. 세 주민이 모인 화면과 귀가, 출근 표시를 확인했다. 시드 0의 1년 1월과 3월에서 눈·비 대피 문구를 확인했다. PC 부하를 줄이기 위해 전체 빌드와 브라우저 회귀 검사는 생략했다.
+
 ## 2026-12-18 · 3D 지도 해상도 자동 조절
 
 - 개발 서버에서 별도 Chromium과 SwiftShader를 사용했다. 1920×960에서 관찰을 시작하고 2.2초 뒤 `requestAnimationFrame` 간격 30개의 합으로 초당 콜백 수를 계산했다. 기본 세계의 맑은 날, 시드 0에서 1년 진행한 1월의 눈, 같은 해 3월의 비 순으로 실행했다.

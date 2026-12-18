@@ -6,7 +6,7 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   test: {
-    maxWorkers: process.env.CI ? undefined : 1,
+    ...(process.env.CI ? {} : { maxWorkers: 1 }),
     environment: "node",
     include: ["tests/unit/**/*.test.ts"],
     clearMocks: true,
