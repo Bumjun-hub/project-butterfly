@@ -1,4 +1,5 @@
 const marks = {
+  house: "M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7",
   rotateLeft: "M3 4v6h6M3 10a9 9 0 1 1 2 8",
   rotateRight: "M21 4v6h-6M21 10a9 9 0 1 0-2 8",
   branch:

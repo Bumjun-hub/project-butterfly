@@ -71,7 +71,7 @@ function Configure({ game }: { game: GameSession }) {
   );
 }
 
-function output(id: Landmark, actual?: number) {
+export function output(id: Landmark, actual?: number) {
   const { target, amount } = WORKPLACES[id];
   if (target === "preserved")
     return actual === undefined ? `부패 최대 ${amount} 방지` : `부패 ${actual} 방지`;
@@ -342,6 +342,7 @@ function Contents({ game }: { game: GameSession }) {
           </p>
           <h3>마을 관찰</h3>
           <p>
+            3D 지도에서 건물을 누르거나 나침반의 건물 둘러보기를 열면 건물 정보를 볼 수 있어요.
             건물을 세우면 왼쪽 아래에 새 직업 초상화가 생겨요. 목록을 좌우로 넘겨 전담 주민을 선택해
             보세요. 맑은 날 새벽과 낮에 일하고, 저녁이 되거나 눈과 비가 내리면 잠시 쉬어요.
           </p>

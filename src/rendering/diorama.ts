@@ -1,6 +1,8 @@
 import {
   BasicShadowMap,
-  type BufferGeometry,
+  BufferGeometry,
+  Raycaster,
+  Vector2,
   DirectionalLight,
   DoubleSide,
   HemisphereLight,
@@ -24,7 +26,7 @@ import { seasonalLayer } from "./seasons";
 import { villageLife } from "./life";
 import { nature } from "./nature";
 import { meadow, terrain } from "./terrain";
-import { settlement, woodland } from "./village";
+import { settlement, woodland, type Building } from "./village";
 import { workplaceViews } from "./workers";
 
 // Static layers stay batched while separate props move on a presentation clock.
@@ -77,11 +79,61 @@ export function createIslandScene() {
     layers.set(name, mesh);
     scene.add(mesh);
   }
+  const buildings: Building[] = [];
+  const highlight = new Mesh(
+    new BufferGeometry(),
+    new MeshBasicMaterial({
+      color: 0xffd565,
+      transparent: true,
+      opacity: 0.26,
+      depthWrite: false,
+      side: DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+  );
+  highlight.visible = false;
+  highlight.name = "building-highlight";
+  function pick(ray: Raycaster) {
+    const village = layers.get("village");
+    if (!village) return null;
+    const hit = ray.intersectObject(village, false)[0];
+    const face = hit?.faceIndex;
+    let result =
+      face == null ? null : (buildings.find((b) => b.start <= face && face < b.end) ?? null);
+    let distance = hit?.distance ?? Infinity;
+    for (const [lot, build] of life.sites) {
+      if (!build.site.visible) continue;
+      const piece = ray.intersectObjects(
+        build.site.children.filter((o) => o.visible),
+        false,
+      )[0];
+      if (piece && piece.distance < distance) {
+        result = buildings.find((b) => b.lot === lot) ?? null;
+        distance = piece.distance;
+      }
+    }
+    const trees = layers.get("trees");
+    if (result && trees && (ray.intersectObject(trees, false)[0]?.distance ?? Infinity) < distance)
+      return null;
+    return result;
+  }
   let previous: Landscape | undefined;
   function rebuildVillage(plan: Landscape) {
     const lights: Point[] = [];
     const chimneys: Point[] = [];
-    set("village", () => settlement(plan.seed, plan.village, life.sites, lights, chimneys));
+    buildings.length = 0;
+    set("village", () => {
+      const geometry = settlement(plan.seed, plan.village, life.sites, lights, chimneys, buildings);
+      highlight.geometry.dispose();
+      highlight.geometry = new BufferGeometry().setAttribute(
+        "position",
+        geometry.getAttribute("position"),
+      );
+      return geometry;
+    });
+    if (!highlight.parent) layers.get("village")?.add(highlight);
     effects.place(chimneys, plan.village.homes > 0);
     lighting.place(lights);
   }
@@ -105,6 +157,8 @@ export function createIslandScene() {
     return changed || reset || !grow;
   }
   function dispose() {
+    highlight.material.dispose();
+    highlight.geometry.dispose();
     lighting.dispose();
     effects.dispose();
     outdoors.dispose();
@@ -123,6 +177,13 @@ export function createIslandScene() {
   }
   return {
     scene,
+    buildings,
+    pick,
+    emphasize(building: Building | null) {
+      highlight.visible = !!building && building.end > building.start;
+      if (building)
+        highlight.geometry.setDrawRange(building.start * 3, (building.end - building.start) * 3);
+    },
     poses: life.poses,
     workplaces: life.workplaces,
     updateCrew: life.updateCrew,
@@ -168,6 +229,7 @@ export interface View {
   month: number;
   lightMode: LightMode;
   onPhase: (phase: Exclude<LightMode, "자동">) => void;
+  inspection?: Building | null;
   focus: number | Landmark | null;
   label: { readonly current: HTMLDivElement | null };
   onTask: (task: string) => void;
@@ -191,6 +253,8 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
   );
   marker.rotation.x = -Math.PI / 2;
   model.scene.add(marker);
+  const ray = new Raycaster();
+  let hover: Building | null = null;
   const anchor = new Vector3();
   const camera = new OrthographicCamera(-1, 1, 1, -1, 0.1, 80);
   let target = first,
@@ -265,7 +329,12 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const blend = 1 - Math.exp(-delta / 0.075);
     const move = (value: number, to: number) =>
       snap || Math.abs(to - value) < 0.002 ? to : value + (to - value) * blend;
-    const viewpoint = typeof target.focus === "string" ? workplaceViews[target.focus] : undefined;
+    const inspected = target.inspection;
+    const viewpoint = inspected
+      ? undefined
+      : typeof target.focus === "string"
+        ? workplaceViews[target.focus]
+        : undefined;
     const heading = target.angle + (viewpoint?.[0] ?? 0);
     const altitude = viewpoint?.[1] ?? 13.15;
     angle = move(angle, heading);
@@ -273,7 +342,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const resident = typeof target.focus === "number" ? model.poses[target.focus] : undefined;
     const worker =
       typeof target.focus === "string" ? model.workplaces.get(target.focus) : undefined;
-    const person = worker ?? resident;
+    const person = inspected ? undefined : (worker ?? resident);
     const text =
       person?.task ||
       (resident && typeof target.focus === "number"
@@ -289,26 +358,34 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
         : from + (to - from) * (1 - Math.exp(-delta / 0.18));
     // Keep the wider village in view. Track more closely when zoomed in or on a phone.
     const aspect = width / height;
-    const goal = worker
-      ? (aspect < 1 ? 3.9 : 3.1) + (target.zoom - 1)
-      : target.zoom * (person && aspect < 1 ? 1.34 : 1);
+    const goal = inspected
+      ? aspect < 1
+        ? 3.15
+        : 2.35
+      : worker
+        ? (aspect < 1 ? 3.9 : 3.1) + (target.zoom - 1)
+        : target.zoom * (person && aspect < 1 ? 1.34 : 1);
     zoom = move(zoom, goal);
     const yaw = (angle * Math.PI) / 180;
     const half =
       Math.max(4.28 + Math.sin(yaw) ** 2 * 1.65, (aspect < 1 ? 5.9 : 8.45) / aspect) / zoom;
     const range = Math.min(half, half * aspect);
     const offset = (n: number, limit: number) => n - Math.min(limit, Math.max(-limit, n)) * 0.94;
-    const x = worker
-      ? worker.x - Math.sin(yaw) * 0.27
-      : person
-        ? offset(person.x, range * (aspect < 1 ? 0.44 : 0.9))
-        : 0;
-    const z = worker
-      ? worker.z - Math.cos(yaw) * 0.27
-      : person
-        ? 0.3 + offset(person.z - 0.3, range * 0.55)
-        : 0.3;
-    const y = person ? person.y + 0.12 : 0.08;
+    const x = inspected
+      ? inspected.x
+      : worker
+        ? worker.x - Math.sin(yaw) * 0.27
+        : person
+          ? offset(person.x, range * (aspect < 1 ? 0.44 : 0.9))
+          : 0;
+    const z = inspected
+      ? inspected.z
+      : worker
+        ? worker.z - Math.cos(yaw) * 0.27
+        : person
+          ? 0.3 + offset(person.z - 0.3, range * 0.55)
+          : 0.3;
+    const y = inspected ? (aspect < 1 ? -0.32 : 0.55) : person ? person.y + 0.12 : 0.08;
     centerX = follow(centerX, x);
     centerZ = follow(centerZ, z);
     centerY = follow(centerY, y);
@@ -328,10 +405,15 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       .set(Math.sin(yaw), elevation / 20, Math.cos(yaw))
       .multiplyScalar(0.17);
     camera.updateProjectionMatrix();
-    marker.visible = !!person;
+    const picked =
+      inspected ?? (!target.blocked && hover && model.buildings.includes(hover) ? hover : null);
+    model.emphasize(picked);
+    marker.visible = !!person || !!picked;
+    marker.scale.setScalar(picked ? 3.2 : 1);
+    if (picked) marker.position.set(picked.x, 0.08, picked.z);
     const label = target.label.current;
     if (person && label) {
-      marker.position.set(person.x, person.y + 0.09, person.z);
+      if (!picked) marker.position.set(person.x, person.y + 0.09, person.z);
       camera.updateMatrixWorld();
       anchor.set(person.x, person.y + 0.55, person.z).project(camera);
       const left = ((anchor.x + 1) * width) / 2;
@@ -388,6 +470,26 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
   observer.observe(canvas);
   resize();
   return {
+    buildings: model.buildings,
+    task(id: Landmark) {
+      return model.workplaces.get(id)?.task;
+    },
+    pick(clientX: number, clientY: number) {
+      const rect = canvas.getBoundingClientRect();
+      ray.setFromCamera(
+        new Vector2(
+          ((clientX - rect.left) / rect.width) * 2 - 1,
+          1 - ((clientY - rect.top) / rect.height) * 2,
+        ),
+        camera,
+      );
+      return model.pick(ray);
+    },
+    hover(building: Building | null) {
+      if (hover === building) return;
+      hover = building;
+      request();
+    },
     update(view: View) {
       target = view;
       request();

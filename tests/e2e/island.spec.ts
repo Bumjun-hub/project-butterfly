@@ -12,6 +12,49 @@ async function load(page: Page, text: string) {
   await page.keyboard.press("Escape");
 }
 
+test("inspects a school from the map, pauses time and follows the teacher", async ({
+  page,
+}, info) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const narrow = info.project.name === "chromium-narrow";
+  if (!narrow) await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto("/");
+  const canvas = page.locator("canvas");
+  await expect(canvas).toHaveAttribute("data-view", "3d", { timeout: 15000 });
+  const dialog = page.getByRole("dialog");
+  if (!narrow) {
+    await page.mouse.move(680, 270);
+    await expect(canvas).toHaveAttribute("data-building", "마을 회관");
+    await page.mouse.down();
+    await page.mouse.move(680, 310);
+    await page.mouse.up();
+    await expect(dialog).toHaveCount(0);
+  }
+  await click(page, "게임 메뉴");
+  await click(page, "새 세계");
+  await page.getByLabel("세계 시드").fill("0");
+  await click(page, "세계 생성");
+  await click(page, "다음 사건");
+  await page.getByRole("button", { name: /판매 대금/ }).click();
+  if (narrow) {
+    await page.getByLabel("지도 조작").click();
+    await click(page, "건물 둘러보기");
+    await expect(dialog).toHaveAccessibleName("마을 회관");
+    await dialog.getByLabel("건물 둘러보기").selectOption({ label: "농업 학당" });
+  } else {
+    await page.mouse.move(325, 275);
+    await expect(canvas).toHaveAttribute("data-building", "농업 학당");
+    await page.mouse.click(325, 275);
+  }
+  await expect(dialog).toHaveAccessibleName("농업 학당");
+  await expect(dialog).toContainText("판매 대금으로 새 농법을 연구한다");
+  await expect(dialog).toContainText("기술 연구 한도 +3");
+  await expect(dialog).toContainText("집계 전");
+  await click(page, "교사 따라가기");
+  await expect(page.locator(".watch-panel")).toContainText("교사");
+  await expect(page.getByRole("button", { name: "자동 진행" })).toBeVisible();
+});
+
 test("renders a live city, rotates the orthographic view, zooms and resets", async ({
   page,
 }, info) => {

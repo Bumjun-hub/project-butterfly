@@ -259,6 +259,135 @@
   object-fit: contain;
   pointer-events: none;
 }
+.chart canvas[data-building] {
+  cursor: pointer;
+}
+.building-hint {
+  position: absolute;
+  left: var(--edge);
+  top: clamp(84px, 7vw, 144px);
+  padding: 8px 16px;
+  border: 1px solid #e8c17d9e;
+  background: #08262bf5;
+  color: #ffe4a2;
+  border-radius: 20px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.game .building-card {
+  position: fixed;
+  width: min(328px, 42vw);
+  margin: auto auto auto var(--edge);
+  max-height: min(82dvh, 640px);
+  border: 1px solid #bc9961;
+  background: linear-gradient(145deg, #20403b, #0b1f22 75%);
+  color: var(--ink);
+  box-shadow:
+    0 12px 48px #02161799,
+    inset 0 0 0 4px #102629,
+    inset 0 0 0 5px #91794466;
+  border-radius: 12px;
+  padding: 0;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.building-card::backdrop {
+  background: linear-gradient(90deg, #051a2080, transparent 65%);
+}
+.building-inner {
+  padding: 20px 23px;
+  font-size: 14px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.building-inner h2 {
+  font: 600 26px / 1.3 var(--display);
+  margin: 4px 0 14px;
+}
+.building-inner p {
+  margin: 4px 0;
+  color: #e2ebdf;
+}
+.building-inner select {
+  width: 100%;
+  font: inherit;
+  color: var(--ink);
+  background: #142f31;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 7px 10px;
+  margin-top: 14px;
+  cursor: pointer;
+}
+.building-worker {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.building-worker img {
+  border-radius: 50%;
+  border: 1px solid #d1af68;
+  background: radial-gradient(#7a6439, #13302f);
+}
+.building-worker strong {
+  display: block;
+  color: #ffdf96;
+  font-size: 16px;
+}
+.building-inner .building-facts {
+  font-size: 14px;
+  margin: 14px 0;
+}
+.building-origin {
+  padding: 10px 0;
+  border-top: 1px solid var(--rule);
+}
+.building-origin strong {
+  color: #ffdc8a;
+  font-size: 13px;
+}
+.building-card .visit {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: linear-gradient(#ffe5a0, #ddb065);
+  color: #172827;
+  font-weight: 700;
+}
+.building-card .visit:hover {
+  color: #091b1a;
+  background: #ffe5a0;
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .game .building-card {
+    margin: auto auto 12px;
+    width: min(94vw, 390px);
+    max-height: 49dvh;
+  }
+  .building-card::backdrop {
+    background: linear-gradient(0deg, #051a2080, transparent 70%);
+  }
+  .building-inner {
+    padding: 12px 18px;
+  }
+  .building-inner h2 {
+    font-size: 22px;
+    margin: 0 0 6px;
+  }
+  .building-worker img {
+    width: 44px;
+    height: 44px;
+  }
+  .building-inner .building-facts {
+    margin: 6px 0;
+  }
+  .building-inner select {
+    margin-top: 7px;
+  }
+  .building-hint {
+    top: 155px;
+  }
+}
 .model-map {
   mask-image: linear-gradient(transparent, #000 11%, #000 80%, transparent);
 }
@@ -1223,6 +1352,9 @@
   grid-template-columns: 1fr 1fr;
   gap: 0 20px;
 }
+.building-inner .building-facts {
+  grid-template-columns: 1fr;
+}
 .work-ledger {
   grid-template-columns: 1fr;
 }
@@ -1241,6 +1373,9 @@
 .ledger dd {
   margin: 0;
   color: var(--ink);
+}
+.building-facts div {
+  padding: 6px 0;
 }
 .game .world-panel[data-panel="event"] {
   width: min(94vw, 680px);

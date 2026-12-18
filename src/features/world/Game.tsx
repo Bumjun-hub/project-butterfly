@@ -32,6 +32,8 @@ import {
 import type { mountIsland, View } from "@/rendering/diorama";
 import { Butterfly, Icon } from "./Icon";
 import { createSession, type GameSession, SPEEDS } from "./session";
+import type { Building } from "@/rendering/village";
+import { BuildingCard } from "./BuildingCard";
 import { Panel } from "./Panel";
 import { Outcome } from "./Outcome";
 import "./game.css";
@@ -187,7 +189,22 @@ function Island({
   const [zoom, setZoom] = useState(1);
   const [angle, setAngle] = useState(homeAngle);
   const [dragging, setDragging] = useState(false);
-  const drag = useRef<{ x: number; start: number; id: number } | null>(null);
+  const drag = useRef<{ x: number; y: number; start: number; id: number; moved: boolean } | null>(
+    null,
+  );
+  const [inspection, inspect] = useState<Building | null>(null);
+  const [hovered, showName] = useState<string | null>(null);
+  const hoverFrame = useRef(0);
+  function hover(b: Building | null) {
+    cancelAnimationFrame(hoverFrame.current);
+    renderer.current?.hover(b);
+    showName(b?.name ?? null);
+  }
+  function visit(b: Building) {
+    hover(null);
+    game.pause();
+    inspect(b);
+  }
   const [flat, setFlat] = useState(false);
   const [motion, setMotion] = useState<View["motion"]>("reduced");
   useEffect(() => {
@@ -206,6 +223,7 @@ function Island({
       lightMode,
       onPhase,
       focus,
+      inspection,
       onTask,
       label,
       zoom,
@@ -213,7 +231,7 @@ function Island({
       dragging,
       live: running || watching,
       motion,
-      blocked: panel !== null,
+      blocked: panel !== null || !!inspection,
       generation: mapGeneration,
       tick: world.tick,
     }),
@@ -224,6 +242,7 @@ function Island({
       lightMode,
       onPhase,
       focus,
+      inspection,
       zoom,
       angle,
       dragging,
@@ -246,6 +265,8 @@ function Island({
     function fallback() {
       if (active) {
         onPhase("낮");
+        inspect(null);
+        showName(null);
         setFlat(true);
       }
     }
@@ -259,6 +280,7 @@ function Island({
       .catch(fallback);
     return () => {
       active = false;
+      cancelAnimationFrame(hoverFrame.current);
       node.removeEventListener("webglcontextlost", fallback);
       renderer.current?.dispose();
       renderer.current = null;
@@ -315,14 +337,52 @@ function Island({
           style={flat ? { transform: `scale(${zoom})` } : undefined}
           onPointerDown={(e) => {
             if (flat || !e.isPrimary || e.button !== 0) return;
-            drag.current = { id: e.pointerId, x: e.clientX, start: angle };
+            hover(null);
+            drag.current = {
+              id: e.pointerId,
+              x: e.clientX,
+              y: e.clientY,
+              start: angle,
+              moved: false,
+            };
             e.currentTarget.setPointerCapture(e.pointerId);
-            setDragging(true);
           }}
+          data-building={hovered ?? undefined}
+          onPointerLeave={() => hover(null)}
           onPointerMove={(e) => {
             const active = drag.current;
-            if (!flat && active?.id === e.pointerId)
-              setAngle(active.start + Math.round((active.x - e.clientX) * 0.4));
+            if (flat || !e.isPrimary) return;
+            if (!active) {
+              if (e.pointerType !== "touch") {
+                const { clientX, clientY } = e;
+                cancelAnimationFrame(hoverFrame.current);
+                hoverFrame.current = requestAnimationFrame(() =>
+                  hover(renderer.current?.pick(clientX, clientY) ?? null),
+                );
+              }
+              return;
+            }
+            if (active.id !== e.pointerId) return;
+            if (!active.moved && Math.hypot(e.clientX - active.x, e.clientY - active.y) < 6) return;
+            active.moved = true;
+            setDragging(true);
+            setAngle(active.start + Math.round((active.x - e.clientX) * 0.4));
+          }}
+          onPointerUp={(e) => {
+            const active = drag.current;
+            if (
+              !active ||
+              active.id !== e.pointerId ||
+              active.moved ||
+              Math.hypot(e.clientX - active.x, e.clientY - active.y) >= 6
+            )
+              return;
+            const hit = renderer.current?.pick(e.clientX, e.clientY);
+            if (hit) visit(hit);
+          }}
+          onPointerCancel={() => {
+            drag.current = null;
+            setDragging(false);
           }}
           onLostPointerCapture={() => {
             drag.current = null;
@@ -332,7 +392,7 @@ function Island({
           aria-label={`${world.name} 섬 지도 · 인구 ${world.resources.population}명 · ${flat ? "2D" : "3D"}`}
         />
         {!flat && (
-          <div ref={label} className="tracking" hidden={focus === null}>
+          <div ref={label} className="tracking" hidden={focus === null || !!inspection}>
             {focus !== null && (
               <div className="watch-panel">
                 <button
@@ -393,6 +453,21 @@ function Island({
           )}
         </>
       )}
+      {hovered && !panel && <span className="building-hint">{hovered}</span>}
+      {inspection && renderer.current && (
+        <BuildingCard
+          game={game}
+          building={inspection}
+          buildings={renderer.current.buildings}
+          task={inspection.landmark ? renderer.current.task(inspection.landmark) : undefined}
+          select={inspect}
+          follow={(id) => {
+            inspect(null);
+            follow(id);
+          }}
+          close={() => inspect(null)}
+        />
+      )}
       <details
         className="map-tools"
         onKeyDown={(e) => {
@@ -418,6 +493,27 @@ function Island({
           </svg>
         </summary>
         <div className="zoom">
+          {!flat && (
+            <button
+              type="button"
+              disabled={!plan.village.homes}
+              title="건물 둘러보기"
+              aria-label="건물 둘러보기"
+              onClick={(e) => {
+                const hall = renderer.current?.buildings.find((b) => b.name === "마을 회관");
+                if (hall) {
+                  const menu = e.currentTarget.closest("details");
+                  if (menu) {
+                    menu.open = false;
+                    menu.querySelector("summary")?.focus();
+                  }
+                  visit(hall);
+                }
+              }}
+            >
+              <Icon name="house" />
+            </button>
+          )}
           {!flat && (
             <button
               type="button"

@@ -96,6 +96,9 @@ export class Facets {
       this.cap(upper, [x, y + h, z], color);
     }
   }
+  get triangleCount() {
+    return this.positions.length / 9;
+  }
   finish() {
     const geometry = new BufferGeometry();
     geometry.setAttribute("position", new Float32BufferAttribute(this.positions, 3));

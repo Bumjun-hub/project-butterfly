@@ -185,14 +185,31 @@ export const streetLamps = [
   [3.15, 0.03],
 ] as const;
 
+export interface Building {
+  name: string;
+  x: number;
+  z: number;
+  landmark?: Landmark;
+  lot?: number;
+  floors?: number;
+  start: number;
+  end: number;
+}
 export function settlement(
   seed: number,
   v: Landscape["village"],
   active?: ReadonlyMap<number, unknown>,
   lights?: Point[],
   chimneys?: Point[],
+  buildings?: Building[],
 ) {
   const m = new Facets(lights, chimneys);
+  // Ranges refer to the non-indexed triangles in the shared village mesh.
+  let start = 0;
+  function record(name: string, x: number, z: number) {
+    buildings?.push({ name, x, z, start, end: m.triangleCount });
+    start = m.triangleCount;
+  }
   const urban = v.age === "urban",
     advanced = v.age !== "settlement";
   if (v.homes > 0) {
@@ -204,16 +221,29 @@ export function settlement(
       m.lamp(x, 0.71, z);
     }
     for (const [i, plot] of villageLots(homes(seed, v), v.buildings).entries()) {
-      if (!plot || active?.has(i)) continue;
+      if (!plot) continue;
       const { x, z, yaw, size } = plot;
-      m.place(x, 0, z, yaw, size, () => buildLot(m, plot, v.technology));
+      start = m.triangleCount;
+      if (!active?.has(i)) m.place(x, 0, z, yaw, size, () => buildLot(m, plot, v.technology));
+      buildings?.push({
+        name: plot.landmark ? landmarks[plot.landmark].name : `주택 ${i + 1}호`,
+        x,
+        z,
+        ...(plot.landmark ? { landmark: plot.landmark } : {}),
+        lot: i,
+        floors: plot.floors,
+        start,
+        end: m.triangleCount,
+      });
     }
+    start = m.triangleCount;
     m.place(0.26, 0, -0.43, 0.24, 1.25, () =>
       house(m, v.scholars ? slate : 0xc34122, advanced ? 2 : 1, 2),
     );
     m.place(0.74, 0, -0.94, 0, 1, () =>
       tower(m, urban ? 3.25 : advanced ? 2.55 : 1.79, v.scholars ? 0x26788a : 0x36556a),
     );
+    record("마을 회관", 0.26, -0.43);
     m.cone(0.41, 0.04, 1.11, 0.35, 0.35, 0.18, 0x9d8666, 9);
     m.cone(0.41, 0.22, 1.11, 0.26, 0.26, 0.02, 0x4eabb3, 9);
     if (v.community) {
@@ -221,10 +251,15 @@ export function settlement(
       for (let i = 0; i < 6; i++)
         m.box(0.41 + (i - 2.5) * 0.19, 0.97, 1.13, 0.19, 0.1, 0.72, i % 2 ? 0xd34622 : 0xffebc2);
     }
+    record("광장 우물", 0.41, 1.11);
     fields(m, advanced);
+    record("경작지", 4.34, 1.95);
     if (advanced) m.place(5.14, 0.01, -0.47, -0.35, 1, () => mill(m));
+    if (advanced) record("풍차", 5.14, -0.47);
     if (urban || v.outpost) m.place(-5.91, 0, 1.32, 0, 0.77, () => tower(m, 1.73, 0x925333));
+    if (urban || v.outpost) record("강변 망루", -5.91, 1.32);
     if (v.technology >= 3) m.place(1.1, 0, -2.45, 0, 0.72, () => tower(m, 2.48, slate));
+    if (v.technology >= 3) record("북쪽 탑", 1.1, -2.45);
   }
   return m.finish();
 }

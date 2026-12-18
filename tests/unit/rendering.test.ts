@@ -1,4 +1,4 @@
-import { DirectionalLight, Mesh } from "three";
+import { DirectionalLight, Mesh, Raycaster, Vector3 } from "three";
 import { describe, expect, it, vi } from "vitest";
 import { createWorld, step } from "@/engine";
 import { createIslandScene } from "@/rendering/diorama";
@@ -56,6 +56,28 @@ describe("3D island layers", () => {
     const empty = settlement(initial.seed, { ...first.village, homes: 0 });
     expect(empty.getAttribute("position").count).toBe(0);
     empty.dispose();
+  });
+
+  it("picks only current village triangles and reuses the village positions for highlighting", () => {
+    const model = createIslandScene();
+    const school = landscape(initial, ["school"]);
+    model.sync(school);
+    model.scene.updateMatrixWorld(true);
+    const ray = new Raycaster(new Vector3(-4.19, 12, -0.17), new Vector3(0, -1, 0));
+    const picked = model.pick(ray);
+    expect(picked?.landmark).toBe("school");
+    model.emphasize(picked);
+    const glow = mesh(model, "building-highlight");
+    expect(glow.visible).toBe(true);
+    expect(glow.geometry.getAttribute("position")).toBe(
+      mesh(model, "village").geometry.getAttribute("position"),
+    );
+    expect(glow.geometry.drawRange.count).toBeGreaterThan(0);
+    model.sync(first);
+    expect(model.pick(ray)).toBeNull();
+    model.emphasize(null);
+    expect(glow.visible).toBe(false);
+    model.dispose();
   });
 
   it("thins the canopy and replaces only affected buffers", () => {
