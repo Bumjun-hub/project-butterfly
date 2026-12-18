@@ -342,7 +342,8 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const launching = target.flight && target.flight !== launched;
     // Keep outer lots on screen until construction ends, without changing player controls.
     if (launching) overview = true;
-    if (cancelFlight || !model.building || target.dragging) overview = false;
+    if (cancelFlight || (!model.building && !flight && !launching) || target.dragging)
+      overview = false;
     const inspected = target.inspection;
     const viewpoint = inspected
       ? undefined
@@ -451,7 +452,10 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
           : undefined;
     }
     launched = target.flight;
-    if (flight && !flight.draw(delta, camera, width, height)) flight = undefined;
+    if (flight && !flight.draw(delta, camera, width, height)) {
+      flight = undefined;
+      if (overview) request();
+    }
     if (rebuilt && target.plan.village.buildings.length) {
       // Lots still under construction have no triangles in the static village mesh.
       target.onReady?.(

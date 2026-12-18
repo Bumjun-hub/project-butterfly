@@ -19,6 +19,7 @@ import { PlayIcon } from "@phosphor-icons/react/dist/ssr/Play";
 import { useStore } from "zustand";
 import { CIVILIZATION_AGES, RESOURCES } from "@/engine/catalog";
 import { getPendingEvent, type Resolution } from "@/engine";
+import { choiceImpact } from "@/rendering/choice-impact";
 import { paintIsland } from "@/rendering/island";
 import { landmarks, type Landmark } from "@/rendering/landmarks";
 import {
@@ -814,12 +815,13 @@ export function Game() {
       resolution: next.decision.resolution,
       arrivals,
       flight:
-        art && rect && arrivals.length
+        art && rect
           ? {
               src: art.currentSrc || art.src,
               x: rect.left + rect.width / 2,
               y: rect.top + rect.height / 2,
               size: rect.width,
+              impact: arrivals.length ? undefined : choiceImpact(next.decision.resolution),
               arrivals,
             }
           : undefined,

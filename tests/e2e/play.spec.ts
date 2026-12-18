@@ -251,3 +251,30 @@ test("pauses, changes speed, skips an event and supports uninterrupted play", as
   await expect(page.getByRole("button", { name: "자동 진행" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("water rationing sends droplets to the well with the actual environment change", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await newWorld(page);
+  await expect(page.locator("canvas")).toHaveAttribute("data-view", "3d");
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await click("다음 사건");
+  for (let i = 0; i < 3; i++) {
+    await click("개입하지 않고 1개월 진행");
+    await click("다음 사건");
+  }
+  await expect(page.getByRole("dialog")).toHaveAccessibleName("갈라지는 논바닥");
+  await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
+  await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
+  await page.getByRole("button", { name: /물 사용량을 줄이기/ }).click();
+  await page.clock.runFor(1100);
+  const burst = page.locator('.choice-flight[data-effect="water"]');
+  await expect(burst.locator(".impact-value")).toHaveText("환경 +10");
+  await expect(burst.locator(".impact-value")).toBeVisible();
+  await expect(burst.locator(".impact-particle").first()).toBeVisible();
+  await expect(page.locator(".portrait[data-arrival]")).toHaveCount(0);
+  await expect(page.locator(".calendar b")).toHaveText("2월");
+  await page.clock.runFor(800);
+  await expect(page.locator(".choice-flight")).toHaveCount(0);
+});

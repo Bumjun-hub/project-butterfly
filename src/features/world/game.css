@@ -1530,6 +1530,117 @@
     0 0 10px #ffbc43,
     inset 0 0 12px #ffe082;
 }
+.choice-flight[data-effect] {
+  --glow: #ffc240;
+  --spark: #fff1a6;
+}
+.choice-flight[data-effect="water"] {
+  --glow: #17c6fe;
+  --spark: #bffaff;
+}
+.choice-flight[data-effect="leaf"] {
+  --glow: #91e64d;
+  --spark: #e1ff9b;
+}
+.choice-flight[data-effect="heart"] {
+  --glow: #fe6460;
+  --spark: #ffb6ad;
+}
+.choice-flight[data-effect="star"] {
+  --glow: #af8bff;
+  --spark: #fff4fe;
+}
+.choice-flight[data-effect="speech"] {
+  --glow: #64daca;
+  --spark: #efffff;
+}
+.choice-flight[data-effect="flag"] {
+  --glow: #f88838;
+  --spark: #ffda99;
+}
+.choice-flight[data-effect] i {
+  background: var(--spark);
+  box-shadow: 0 0 6px 2px var(--glow);
+}
+.choice-flight[data-effect] .landing-ring {
+  border-color: var(--spark);
+  box-shadow:
+    0 0 12px var(--glow),
+    inset 0 0 12px var(--glow);
+}
+.choice-flight[data-effect] img,
+.choice-flight[data-effect] .landing-ring {
+  filter: drop-shadow(0 2px 3px #15222899) drop-shadow(0 0 7px var(--glow));
+}
+.impact-value {
+  position: absolute;
+  white-space: nowrap;
+  background: #07272cf5;
+  color: var(--spark);
+  border: 1px solid var(--glow);
+  padding: 4px 10px;
+  font-size: 15px;
+  border-radius: 20px;
+  box-shadow: 0 3px 8px #001b2399;
+}
+.impact-value.negative {
+  color: #ffb49c;
+}
+.impact-particle {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px;
+  background: linear-gradient(135deg, var(--spark) 15%, var(--glow) 65%);
+  box-shadow:
+    0 2px 3px #14261580,
+    0 0 7px var(--glow);
+  border: 1px solid var(--spark);
+}
+[data-effect="coin"] .impact-particle {
+  border-radius: 50%;
+  border: 2px solid #fff09b;
+  box-shadow:
+    inset 0 0 0 2px #dc8613,
+    0 2px 1px #915d11,
+    0 0 7px #ffc240;
+}
+[data-effect="water"] .impact-particle {
+  border-radius: 50% 0 50% 50%;
+  width: 13px;
+  height: 13px;
+}
+[data-effect="leaf"] .impact-particle {
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #c6ff80 46%, #458627 49%, #a1e741 54%);
+}
+[data-effect="star"] .impact-particle {
+  clip-path: polygon(50% 0, 62% 37%, 100% 50%, 62% 63%, 50% 100%, 38% 63%, 0 50%, 38% 37%);
+  background: #fff5fa;
+  width: 21px;
+  height: 21px;
+}
+[data-effect="heart"] .impact-particle {
+  clip-path: polygon(
+    50% 96%,
+    0 44%,
+    0 20%,
+    19% 4%,
+    35% 4%,
+    50% 20%,
+    65% 4%,
+    81% 4%,
+    100% 20%,
+    100% 44%
+  );
+}
+[data-effect="speech"] .impact-particle {
+  border-radius: 6px 6px 6px 0;
+  height: 13px;
+}
+[data-effect="flag"] .impact-particle {
+  clip-path: polygon(0 0, 100% 0, 72% 32%, 100% 62%, 14% 62%, 14% 100%, 0 100%);
+}
 .choice-art {
   position: absolute;
   width: 80px;

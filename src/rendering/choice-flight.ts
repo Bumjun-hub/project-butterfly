@@ -1,4 +1,5 @@
 import { type Camera, Vector3 } from "three";
+import { createImpact, type ChoiceImpact } from "./choice-impact";
 import type { Landmark } from "./landmarks";
 import type { Building } from "./village";
 
@@ -8,6 +9,7 @@ export interface ChoiceFlight {
   y: number;
   size: number;
   arrivals: readonly Landmark[];
+  impact: ChoiceImpact | undefined;
 }
 
 // Use the construction clock and project again each frame as the camera moves.
@@ -20,12 +22,18 @@ export function launchChoice(
   const startX = flight.x - bounds.left,
     startY = flight.y - bounds.top;
   const point = new Vector3();
-  const paths = flight.arrivals.flatMap((id, index) => {
-    const plot = buildings.find((b) => b.landmark === id && b.start === b.end);
+  const { impact } = flight;
+  const targets = impact ? [impact.landmark] : flight.arrivals;
+  const paths = targets.flatMap((id, index) => {
+    const plot = buildings.find((b) =>
+      id
+        ? b.landmark === id && (impact !== undefined || b.start === b.end)
+        : b.name === impact?.fallback,
+    );
     if (!plot) return [];
     const node = document.createElement("span");
     node.className = "choice-flight";
-    node.dataset.landmark = id;
+    if (id) node.dataset.landmark = id;
     node.setAttribute("aria-hidden", "true");
     const art = new Image();
     art.src = flight.src;
@@ -40,22 +48,26 @@ export function launchChoice(
     });
     node.append(art, ring);
     canvas.after(node);
-    return [{ plot, node, art, ring, trail, index }];
+    const burst = impact ? createImpact(node, impact) : undefined;
+    return [{ plot, node, art, ring, trail, index, burst }];
   });
   let elapsed = 0;
   return {
     draw(delta: number, camera: Camera, width: number, height: number) {
       elapsed += delta;
       let active = false;
-      for (const { plot, node, art, ring, trail, index } of paths) {
+      for (const { plot, node, art, ring, trail, index, burst } of paths) {
         const travel = 0.7 + index * 0.12;
-        const landing = Math.max(0, (elapsed - travel) / 0.32);
-        if (landing >= 1) {
+        const landed = Math.max(0, elapsed - travel);
+        const landing = Math.min(1, landed / 0.32);
+        if (landed >= (burst ? 1.05 : 0.32)) {
           node.remove();
           continue;
         }
         active = true;
-        point.set(plot.x, 0.38, plot.z).project(camera);
+        point
+          .set(plot.x, impact && plot.name !== "광장 우물" ? 0.95 : 0.38, plot.z)
+          .project(camera);
         const phase = elapsed / travel;
         const t = Math.min(1, phase);
         const arc = 4 * t * (1 - t);
@@ -65,6 +77,7 @@ export function launchChoice(
         const bend = Math.min(76, width * 0.15) * (index ? (dx < 0 ? 0.35 : -1) : 1);
         const x = startX + dx * t + bend * arc;
         const y = startY + dy * t - lift * arc;
+        burst?.(landed / 1.05, x, width);
         for (const [i, spark] of trail.entries()) {
           const p = Math.max(0, Math.min(1, phase - 0.065 * (i + 1)));
           const curve = 4 * p * (1 - p);
