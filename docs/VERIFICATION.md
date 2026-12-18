@@ -1,5 +1,10 @@
 # 실행 검증 기록
 
+## 2026-12-18 · 선택별 건물
+
+- 변경 코드와 테스트 9개 파일의 Biome 검사 및 `tsc --noEmit` 통과. `npm.cmd test -- tests/unit/landmarks.test.ts tests/unit/life.test.ts tests/unit/rendering.test.ts tests/unit/branches.test.ts tests/unit/routine.test.ts`에서 5개 파일 23개 검사가 통과했다.
+- 개발 서버의 Chromium 하나로 시드 0을 사용했다. 첫 시도에서 호황에만 열리는 복합 선택지가 없어 일반 배급, 판매와 연구를 각각 검사했다. 1280×720에서 세 시설과 최초 건립 연도를 확인했다. 판매 시 건설 시작과 완료를 검사했다. 장터 앞 나무와 창고 옆 배럴 배치를 조정했다. 390×844에서 선택 예고, 학당, 건립 기록과 가로 넘침 여부를 확인했다. 전체 빌드와 브라우저 회귀 검사는 생략했다.
+
 ## 2026-12-18 · 자연환경 애니메이션
 
 - 변경한 코드와 테스트 5개 파일의 Biome 검사 및 `tsc --noEmit` 통과. `npm.cmd test -- tests/unit/nature.test.ts tests/unit/rendering.test.ts tests/unit/routine.test.ts tests/unit/atmosphere.test.ts tests/unit/seasons.test.ts tests/unit/resolution.test.ts`에서 6개 파일 14개 검사가 통과했다.

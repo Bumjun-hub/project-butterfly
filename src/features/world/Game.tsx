@@ -21,6 +21,7 @@ import { useStore } from "zustand";
 import { CIVILIZATION_AGES, RESOURCES } from "@/engine/catalog";
 import { getPendingEvent } from "@/engine";
 import { paintIsland } from "@/rendering/island";
+import { builtLandmarks } from "@/rendering/landmarks";
 import {
   landscape,
   occupations,
@@ -55,7 +56,8 @@ function Island({
   const [lightMode, setLightMode] = useState<LightMode>("자동");
   const nextMode = lightModes[lightModes.indexOf(lightMode) + 1] ?? "자동";
   const LightIcon = phase === "밤" ? MoonStarsIcon : phase === "낮" ? SunIcon : SunHorizonIcon;
-  const plan = useMemo(() => landscape(world), [world]);
+  const buildings = useMemo(() => Array.from(builtLandmarks(game.history).keys()), [game.history]);
+  const plan = useMemo(() => landscape(world, buildings), [world, buildings]);
   const focus = watching && selected !== null && selected < plan.village.homes ? selected : null;
   const label = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);

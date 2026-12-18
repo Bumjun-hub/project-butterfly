@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CONSEQUENCES, describeCivilization, getPendingEvent } from "@/engine";
 import { CORE_STATS } from "@/engine/catalog";
+import { builtLandmarks, buildingsFor, landmarks } from "@/rendering/landmarks";
 import { Changes, label, Outcome } from "./Outcome";
 import { Icon } from "./Icon";
 import { History, Storage } from "./Archive";
@@ -71,6 +72,15 @@ function Configure({ game }: { game: GameSession }) {
 function Event({ game }: { game: GameSession }) {
   const event = getPendingEvent(game.world);
   if (!event) return null;
+  const built = builtLandmarks(game.history);
+  const preview = (choice: string) => {
+    const additions = buildingsFor(event.definitionId, choice).filter((id) => !built.has(id));
+    return additions.length ? (
+      <span className="echo">
+        새 건물 · {additions.map((id) => landmarks[id].name).join(" · ")}
+      </span>
+    ) : null;
+  };
   return (
     <>
       {event.cause && (
@@ -88,6 +98,7 @@ function Event({ game }: { game: GameSession }) {
             onClick={() => game.choose(game.world, event.eventId, choice.id)}
           >
             <strong>{choice.title}</strong>
+            {preview(choice.id)}
             <span className="deltas">
               {choice.effects.map((effect) => (
                 <span
@@ -346,8 +357,22 @@ function Contents({ game }: { game: GameSession }) {
       return <Ledger game={game} />;
     case "civilization": {
       const { traits, effects } = describeCivilization(world);
+      const buildings = builtLandmarks(game.history);
       return (
         <>
+          {buildings.size > 0 && (
+            <>
+              <h3>선택으로 세운 건물 · {buildings.size}</h3>
+              {Array.from(buildings, ([id, first]) => (
+                <div className="explain" key={id}>
+                  <strong>
+                    {landmarks[id].name} · {first.year}년
+                  </strong>
+                  <p>{first.choice}</p>
+                </div>
+              ))}
+            </>
+          )}
           <h3>문명 특성 · {traits.length}</h3>
           {traits.length ? (
             traits.map((t) => (

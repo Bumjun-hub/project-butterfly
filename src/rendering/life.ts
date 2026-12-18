@@ -3,7 +3,7 @@ import { Facets } from "./geometry";
 import type { Landscape } from "./landscape";
 import { arm, head, residents, type Routine } from "./residents";
 import { sailboat } from "./terrain";
-import { type BuildingPart, homes, house, sails, crops } from "./village";
+import { type BuildingPart, homes, buildLot, villageLots, type Lot, sails, crops } from "./village";
 
 type Plot = ReturnType<typeof homes>[number];
 function mesh(material: Material, build: (m: Facets) => void) {
@@ -19,21 +19,31 @@ function phase(t: number, start: number, end: number) {
 }
 
 const finish = 2.37;
+const teardown = 0.72;
 function construction(
   material: Material,
-  plot: Plot,
+  plot: Lot,
   level: number,
   initial: number,
   oldFloors = 0,
+  replacing?: { plot: Lot; level: number },
 ) {
-  const { x, z, yaw, size, color, floors } = plot;
+  const { x, z, yaw, size, floors } = plot;
   const site = new Group();
   site.name = "construction";
+  if (plot.landmark) site.userData.landmark = plot.landmark;
   site.position.set(x, 0, z);
   site.rotation.y = yaw;
   site.scale.setScalar(size);
+  const former = replacing && mesh(material, (m) => buildLot(m, replacing.plot, replacing.level));
+  if (former && replacing) {
+    former.name = "former-house";
+    former.position.set(x, 0, z);
+    former.rotation.y = yaw;
+    former.scale.setScalar(replacing.plot.size);
+  }
   function part(name: BuildingPart) {
-    const piece = mesh(material, (m) => house(m, color, floors, level, name));
+    const piece = mesh(material, (m) => buildLot(m, plot, level, name));
     piece.name = name;
     site.add(piece);
     return piece;
@@ -87,6 +97,10 @@ function construction(
   let progress = initial;
   function animate(delta: number, removing: boolean) {
     progress += removing ? -delta : delta;
+    if (former) {
+      former.visible = progress < 0;
+      former.scale.y = former.scale.x * (1 - phase(progress, -teardown, 0));
+    }
     const t = Math.max(0, progress);
     const foundation = phase(t, 0, 0.17);
     base.scale.y = Math.max(0.001, foundation);
@@ -123,6 +137,7 @@ function construction(
   }
   return {
     site,
+    former,
     animate,
     plot,
     level,
@@ -131,6 +146,8 @@ function construction(
       return progress;
     },
     dispose() {
+      former?.geometry.dispose();
+      former?.removeFromParent();
       site.traverse((node) => {
         if (node instanceof Mesh) node.geometry.dispose();
       });
@@ -191,29 +208,52 @@ export function villageLife(material: Material) {
     count = 0;
   const sites = new Map<number, ReturnType<typeof construction>>();
   let previous: Plot[] = [];
+  let lots: (Lot | undefined)[] = [];
   let previousLevel = 0;
   function refresh(seed: number, v: Landscape["village"], grow: boolean) {
     const plots = homes(seed, v);
+    const next = villageLots(plots, v.buildings);
     if (!grow) {
       for (const build of sites.values()) build.dispose();
       sites.clear();
     } else {
       // Each lot owns its progress. A reversal retraces the same build instead
       // of dropping the entire mesh or hiding a neighbour for a frame.
-      for (let i = 0; i < Math.max(count, v.homes); i++) {
+      for (let i = 0; i < Math.max(lots.length, next.length); i++) {
         const old = sites.get(i);
-        const before = previous[i],
-          after = plots[i];
+        const before = lots[i],
+          after = next[i];
         if (!after && old && !old.oldFloors) continue;
-        if (after && old && old.level === v.technology && old.plot.floors === after.floors)
+        if (
+          after &&
+          old &&
+          old.plot.landmark === after.landmark &&
+          (after.landmark || old.level === v.technology) &&
+          old.plot.floors === after.floors
+        )
           continue;
         const plot = after ?? before;
         if (!plot) continue;
-        if (!old && before && after && before.floors === after.floors) continue;
+        if (
+          !old &&
+          before &&
+          after &&
+          before.landmark === after.landmark &&
+          before.floors === after.floors
+        )
+          continue;
         old?.dispose();
-        const upgrading = before && after && before.floors !== after.floors && !old;
-        const delay = Math.min(5, Math.max(0, i - count)) * 0.18;
-        const progress = after ? (old?.progress ?? (upgrading ? 0 : -delay)) : finish;
+        const converting = after?.landmark && before && after.landmark !== before.landmark;
+        const replacing = converting && !old ? { plot: before, level: previousLevel } : undefined;
+        const upgrading = !converting && before && after && before.floors !== after.floors && !old;
+        const delay = after?.landmark ? 0 : Math.min(5, Math.max(0, i - count)) * 0.18;
+        const progress = converting
+          ? replacing
+            ? -teardown
+            : 0
+          : after
+            ? (old?.progress ?? (upgrading ? 0 : -delay))
+            : finish;
         if (!after && progress <= 0) {
           sites.delete(i);
           continue;
@@ -223,10 +263,12 @@ export function villageLife(material: Material) {
           plot,
           after ? v.technology : previousLevel,
           progress,
-          upgrading ? before.floors : after ? old?.oldFloors : 0,
+          upgrading ? before.floors : after && !converting ? old?.oldFloors : 0,
+          replacing,
         );
         sites.set(i, build);
         group.add(build.site);
+        if (build.former) group.add(build.former);
       }
     }
     count = v.homes;
@@ -234,6 +276,7 @@ export function villageLife(material: Material) {
       field.visible = count > 0 && (i < 2 || v.age !== "settlement");
     });
     previous = plots;
+    lots = next;
     previousLevel = v.technology;
     pivot.visible = count > 0 && v.age !== "settlement";
   }
@@ -254,7 +297,7 @@ export function villageLife(material: Material) {
     });
     let completed = false;
     for (const [i, build] of sites) {
-      if (build.animate(delta, i >= count)) {
+      if (build.animate(delta, !lots[i])) {
         build.dispose();
         sites.delete(i);
         completed = true;

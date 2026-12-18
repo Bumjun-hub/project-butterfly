@@ -1,5 +1,7 @@
 import { element, Facets, type Point, tau } from "./geometry";
 import { type Landscape, sampler } from "./landscape";
+import { landmarks, type Landmark } from "./landmarks";
+import { publicBuilding } from "./public-buildings";
 
 const timber = 0x70412b,
   plaster = 0xffdfaa,
@@ -131,8 +133,8 @@ export function crops(m: Facets) {
   }
 }
 
-function supplies(m: Facets) {
-  for (const x of [2.32, 2.67, 3.02]) {
+function supplies(m: Facets, stored: boolean) {
+  for (const x of stored ? [] : [2.32, 2.67, 3.02]) {
     m.cone(x, 0, 3.25, 0.151, 0.15, 0.315, 0x985434, 8);
     m.cone(x, 0.215, 3.25, 0.16, 0.16, 0.04, 0x453939, 8);
     m.cone(x, 0.315, 3.25, 0.139, 0.139, 0.016, 0xd49b58, 8);
@@ -158,6 +160,21 @@ export function homes(seed: number, v: Landscape["village"]) {
     };
   });
 }
+export type Lot = ReturnType<typeof homes>[number] & { landmark?: Landmark };
+export function villageLots(houses: Lot[], buildings: readonly Landmark[]) {
+  const lots: (Lot | undefined)[] = houses.slice();
+  if (houses.length)
+    for (const landmark of buildings) {
+      const { lot } = landmarks[landmark];
+      const [x, z, yaw] = element(plots, lot);
+      lots[lot] = { x, z, yaw, size: 1, color: slate, floors: 1, landmark };
+    }
+  return lots;
+}
+export function buildLot(m: Facets, plot: Lot, level: number, part?: BuildingPart) {
+  if (plot.landmark) publicBuilding(m, plot.landmark, part);
+  else house(m, plot.color, plot.floors, level, part);
+}
 export const hearth: Point = [-0.59, 0.04, 4.02];
 
 export const streetLamps = [
@@ -179,16 +196,17 @@ export function settlement(
   const urban = v.age === "urban",
     advanced = v.age !== "settlement";
   if (v.homes > 0) {
-    supplies(m);
+    supplies(m, v.buildings.includes("granary"));
     for (const [x, z] of streetLamps) {
       m.box(x, 0, z, 0.06, 0.62, 0.06, timber);
       m.box(x, 0.62, z, 0.145, 0.18, 0.145, 0xffcb60);
       m.cone(x, 0.8, z, 0.15, 0.035, 0.12, slate, 4);
       m.lamp(x, 0.71, z);
     }
-    for (const [i, { x, z, yaw, color, floors, size }] of homes(seed, v).entries()) {
-      if (active?.has(i)) continue;
-      m.place(x, 0, z, yaw, size, () => house(m, color, floors, v.technology));
+    for (const [i, plot] of villageLots(homes(seed, v), v.buildings).entries()) {
+      if (!plot || active?.has(i)) continue;
+      const { x, z, yaw, size } = plot;
+      m.place(x, 0, z, yaw, size, () => buildLot(m, plot, v.technology));
     }
     m.place(0.26, 0, -0.43, 0.24, 1.25, () =>
       house(m, v.scholars ? slate : 0xc34122, advanced ? 2 : 1, 2),
@@ -257,6 +275,8 @@ export function woodland(seed: number, canopy: number) {
     if (x > 3 && x < 6.61 && z > -0.96 && z < 3.46) continue;
     if (x > -3.1 && x < -1.05 && z > 2.5) continue;
     const size = 0.47 + random() * 0.65;
+    const [marketX, marketZ] = element(plots, landmarks.market.lot);
+    if (Math.abs(x - marketX) < 0.91 && z > marketZ && z < marketZ + 1.55) continue;
     if (Math.hypot(x - hearth[0], z - hearth[2]) < 0.93) continue;
     m.place(x, 0, z, a, size, () => tree(m, j, canopy));
     m.cone(x - 0.22, 0.01, z + 0.18, 0.21, 0.105, 0.23, j % 2 ? 0x719643 : 0x507b37, 5);

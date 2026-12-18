@@ -1,6 +1,7 @@
 import { CONSEQUENCES, type Impact, type Resolution } from "@/engine";
 import { CIVILIZATION_AGES, CORE_STATS, RESOURCES } from "@/engine/catalog";
 import { EFFECTS, TRAITS } from "@/engine/civilization";
+import { buildingsFor, landmarks } from "@/rendering/landmarks";
 
 const quantities = [...CORE_STATS, ...RESOURCES];
 export function label(key: string) {
@@ -52,9 +53,13 @@ export function ImpactResult({ impact }: { impact: Impact }) {
 }
 
 export function Outcome({ resolution }: { resolution: Resolution }) {
+  const names = buildingsFor(resolution.definitionId, resolution.choiceId).map(
+    (id) => landmarks[id].name,
+  );
   return (
     <>
       <Deltas changes={resolution.changes} />
+      {names.length > 0 && <span className="echo">관련 건물 · {names.join(" · ")}</span>}
       <Changes value={resolution.civilization} />
     </>
   );
