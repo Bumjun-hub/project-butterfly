@@ -80,6 +80,10 @@ test("keyboard choice shows actual costs once without delaying playback", async 
   await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "일시정지" })).toBeVisible();
+  const arrivals = page.locator(".portrait[data-arrival]");
+  await expect(arrivals).toHaveCount(1);
+  await expect(arrivals).toHaveCSS("animation-name", "welcome-resident");
+  await expect(arrivals.locator("img")).toHaveAttribute("src", "/hud/job-school.webp");
   const costs = page.locator(".stock-delta");
   await expect(costs).toHaveText(["−30", "−8"]);
   await expect(costs.first()).toHaveCSS("animation-name", "float-change");
@@ -91,6 +95,14 @@ test("keyboard choice shows actual costs once without delaying playback", async 
   await page.getByRole("button", { name: "일시정지" }).click();
   await page.getByRole("button", { name: "자동 진행" }).click();
   await expect(costs).toHaveCount(0);
+  await expect(arrivals).toHaveCount(0);
+  await page.getByRole("button", { name: "일시정지" }).click();
+  await page.getByRole("button", { name: "다음 사건" }).click();
+  await page.getByRole("button", { name: /농업 연구소/ }).click();
+  await expect(arrivals).toHaveCount(2);
+  await expect(arrivals.first()).toHaveCSS("animation-delay", "0s");
+  await expect(arrivals.last()).toHaveCSS("animation-delay", "0.17s");
+  await expect(page.locator(".portrait[data-arrival] img[src$='job-school.webp']")).toHaveCount(0);
 });
 
 test("stops at harvest, applies a decision once and unlocks the academy", async ({
@@ -123,6 +135,7 @@ test("stops at harvest, applies a decision once and unlocks the academy", async 
   const recap = page.getByRole("button", { name: /결과 보기/ });
   await expect(recap).toContainText("기술 +3");
   await expect(page.locator(".stock-delta")).toHaveCount(0);
+  await expect(page.locator(".portrait[data-arrival]")).toHaveCount(0);
   await expect(recap.locator(".decision-mark svg")).toHaveCSS("animation-name", "none");
   await expect(recap).toContainText("국가 재정 -8");
   await page.clock.runFor(500);

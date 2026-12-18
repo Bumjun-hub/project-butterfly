@@ -18,7 +18,7 @@ import { PauseIcon } from "@phosphor-icons/react/dist/ssr/Pause";
 import { PlayIcon } from "@phosphor-icons/react/dist/ssr/Play";
 import { useStore } from "zustand";
 import { CIVILIZATION_AGES, RESOURCES } from "@/engine/catalog";
-import { getPendingEvent } from "@/engine";
+import { getPendingEvent, type Resolution } from "@/engine";
 import { paintIsland } from "@/rendering/island";
 import { landmarks, type Landmark } from "@/rendering/landmarks";
 import {
@@ -42,11 +42,13 @@ type Phase = Exclude<LightMode, "자동">;
 function ResidentList({
   homes,
   buildings,
+  arrivals,
   focus,
   follow,
 }: {
   homes: number;
   buildings: readonly Landmark[];
+  arrivals: readonly Landmark[];
   focus: View["focus"];
   follow: (id: View["focus"]) => void;
 }) {
@@ -105,27 +107,34 @@ function ResidentList({
       )}
       <div className="roster-strip" ref={strip} onScroll={updateEdges}>
         <fieldset ref={list} aria-label="주민 따라가기">
-          {jobs.map(({ id, name, portrait }) => (
-            <button
-              type="button"
-              key={id}
-              aria-pressed={focus === id}
-              title={typeof id === "string" ? `${name} · ${landmarks[id].name}` : name}
-              onClick={() => follow(focus === id ? null : id)}
-            >
-              <span className="portrait">
-                <Image
-                  src={`/hud/${portrait}.webp`}
-                  width={96}
-                  height={96}
-                  unoptimized
-                  alt=""
-                  draggable={false}
-                />
-              </span>
-              <span className="nameplate">{name}</span>
-            </button>
-          ))}
+          {jobs.map(({ id, name, portrait }) => {
+            const order = typeof id === "string" ? arrivals.indexOf(id) : -1;
+            return (
+              <button
+                type="button"
+                key={id}
+                aria-pressed={focus === id}
+                title={typeof id === "string" ? `${name} · ${landmarks[id].name}` : name}
+                onClick={() => follow(focus === id ? null : id)}
+              >
+                <span
+                  className="portrait"
+                  data-arrival={order >= 0 ? order : undefined}
+                  style={order >= 0 ? { animationDelay: `${order * 170}ms` } : undefined}
+                >
+                  <Image
+                    src={`/hud/${portrait}.webp`}
+                    width={96}
+                    height={96}
+                    unoptimized
+                    alt=""
+                    draggable={false}
+                  />
+                </span>
+                <span className="nameplate">{name}</span>
+              </button>
+            );
+          })}
         </fieldset>
       </div>
       {overflow && (
@@ -145,10 +154,12 @@ function ResidentList({
 
 function Island({
   game,
+  arrivals,
   phase,
   onPhase,
 }: {
   game: GameSession;
+  arrivals: readonly Landmark[];
   phase: Phase;
   onPhase: (value: Phase) => void;
 }) {
@@ -349,6 +360,7 @@ function Island({
               <ResidentList
                 homes={plan.village.homes}
                 buildings={plan.village.buildings}
+                arrivals={arrivals}
                 focus={focus}
                 follow={follow}
               />
@@ -632,21 +644,26 @@ export function Game() {
   const [phase, onPhase] = useState<Phase>("낮");
   const [store] = useState(() => createSession());
   const game = useStore(store);
-  const [feedback, setFeedback] = useState<GameSession["decision"]>(null);
+  const [feedback, setFeedback] = useState<{ resolution: Resolution; arrivals: Landmark[] } | null>(
+    null,
+  );
   useEffect(() => {
     let timer: number | undefined;
     const unsubscribe = store.subscribe((next, previous) => {
       if (next.decision === previous.decision && next.mapGeneration === previous.mapGeneration)
         return;
       window.clearTimeout(timer);
-      // Only a successful live choice should show costs, never a restored decision.
+      // Only a successful live choice should trigger feedback, never a restored decision.
       if (
         previous.panel === "event" &&
         next.running &&
         next.decision &&
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches
       ) {
-        setFeedback(next.decision);
+        setFeedback({
+          resolution: next.decision.resolution,
+          arrivals: next.world.buildings.filter((id) => !previous.world.buildings.includes(id)),
+        });
         timer = window.setTimeout(() => setFeedback(null), 1500);
       } else setFeedback(null);
     });
@@ -768,7 +785,7 @@ export function Game() {
         </div>
       </header>
       <div className={`seascape ${world.weather}`}>
-        <Island game={game} phase={phase} onPhase={onPhase} />
+        <Island game={game} arrivals={feedback?.arrivals ?? []} phase={phase} onPhase={onPhase} />
         <Clock game={game} phase={phase} />
       </div>
       {game.panel && <Panel key={game.panel} game={game} />}
