@@ -1,7 +1,9 @@
 import type { WorldState } from "@/engine";
+import { seasonOf } from "./landscape";
 
 // Orthographic map illustration. Its local sampler never touches either simulation RNG.
-export function paintIsland(ctx: CanvasRenderingContext2D, world: WorldState) {
+export function paintIsland(ctx: CanvasRenderingContext2D, world: WorldState, month = 0) {
+  const season = seasonOf(month);
   const { resources, stats, age, weather } = world;
   let seed = world.seed ^ 0x85ebca6b;
   function random() {
@@ -107,7 +109,8 @@ export function paintIsland(ctx: CanvasRenderingContext2D, world: WorldState) {
   shore(1, 4, "#ead399");
   shore(0.985, 0, "#899858");
   const dry = stats.environment < 42;
-  shore(0.965, -2, dry ? "#b5a65e" : "#a0ae60");
+  const turf = { 봄: "#b0d471", 여름: "#a0ae60", 가을: "#d29544", 겨울: "#dae8ed" };
+  shore(0.965, -2, dry && season !== "겨울" ? "#b5a65e" : turf[season]);
   ctx.save();
   path(outline);
   ctx.clip();
@@ -282,9 +285,12 @@ export function paintIsland(ctx: CanvasRenderingContext2D, world: WorldState) {
             poly("#f6ca59", -14, -24, -4, -36, 10, -32, -1, -24);
             return;
           }
-          const colors = dry
-            ? ["#768246", "#506f49", "#63784a"]
-            : ["#32654b", "#538143", "#3b7654", "#3d7555"];
+          const colors =
+            season === "겨울"
+              ? ["#538190", "#a4c2cc", "#cbdde1"]
+              : dry
+                ? ["#768246", "#506f49", "#63784a"]
+                : ["#32654b", "#538143", "#3b7654", "#3d7555"];
           const tone = colors[Math.floor(x + y) % colors.length] ?? "#32654b";
           for (let k = 0; k < 3; k++) {
             const base = -5 - k * 9,

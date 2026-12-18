@@ -1,4 +1,4 @@
-import { element, Facets, tau } from "./geometry";
+import { element, Facets, type Point, tau } from "./geometry";
 import { type Landscape, sampler } from "./landscape";
 
 const timber = 0x70412b,
@@ -42,6 +42,11 @@ export function house(m: Facets, roof: number, floors: number, level: number, pa
       for (const x of [-0.51, 0.51]) m.box(x, i * 0.67 + 0.26, 0, 0.036, 0.25, 0.25, 0x364246);
       m.box(0.235, i * 0.67 + 0.27, 0.43, 0.24, 0.24, 0.055, 0x473930);
       m.box(0.235, i * 0.67 + 0.305, 0.46, 0.16, 0.16, 0.02, 0xffb235);
+      m.lamp(0.235, i * 0.67 + 0.385, 0.49);
+      for (const side of [-1, 1]) {
+        m.box(0.53 * side, i * 0.67 + 0.3, 0, 0.01, 0.16, 0.16, 0xdd983f);
+        m.lamp(0.55 * side, i * 0.67 + 0.38, 0);
+      }
       if (i > 0) m.box(-0.23, i * 0.67 + 0.27, 0.43, 0.22, 0.24, 0.05, slate);
     }
   }
@@ -152,16 +157,31 @@ export function homes(seed: number, v: Landscape["village"]) {
     };
   });
 }
+export const streetLamps = [
+  [-3.55, 0.54],
+  [-1.77, 1.45],
+  [1.1, 1.36],
+  [1.94, 4.64],
+  [3.15, 0.03],
+] as const;
+
 export function settlement(
   seed: number,
   v: Landscape["village"],
   active?: ReadonlyMap<number, unknown>,
+  lights?: Point[],
 ) {
-  const m = new Facets();
+  const m = new Facets(lights);
   const urban = v.age === "urban",
     advanced = v.age !== "settlement";
   if (v.homes > 0) {
     supplies(m);
+    for (const [x, z] of streetLamps) {
+      m.box(x, 0, z, 0.06, 0.62, 0.06, timber);
+      m.box(x, 0.62, z, 0.145, 0.18, 0.145, 0xffcb60);
+      m.cone(x, 0.8, z, 0.15, 0.035, 0.12, slate, 4);
+      m.lamp(x, 0.71, z);
+    }
     for (const [i, { x, z, yaw, color, floors, size }] of homes(seed, v).entries()) {
       if (active?.has(i)) continue;
       m.place(x, 0, z, yaw, size, () => house(m, color, floors, v.technology));
@@ -195,8 +215,9 @@ function tree(m: Facets, j: number, canopy: number) {
   } else {
     const shade = canopy > 7 ? (j % 2 ? 0x1b694b : 0x286046) : 0x756535;
     m.cone(0, 0.24, 0, 0.44, 0, 0.93, shade, 7);
-    m.cone(0, 0.61, 0, 0.36, 0, 0.85, canopy > 7 ? 0x328356 : 0x9d813d, 7);
-    m.cone(0, 0.96, 0, 0.26, 0, 0.74, canopy > 7 ? 0x579949 : 0xc2943a, 7);
+    const pine = j % 2 === 1;
+    m.cone(0, 0.61, 0, 0.36, 0, 0.85, canopy > 7 ? (pine ? 0x307e57 : 0x328356) : 0x9d813d, 7);
+    m.cone(0, 0.96, 0, 0.26, 0, 0.74, canopy > 7 ? (pine ? 0x459250 : 0x579949) : 0xc2943a, 7);
   }
 }
 

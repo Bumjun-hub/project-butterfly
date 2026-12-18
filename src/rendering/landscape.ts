@@ -20,6 +20,16 @@ export function landscape(world: WorldState) {
 
 export type Landscape = ReturnType<typeof landscape>;
 
+export function seasonOf(month: number) {
+  if (month === 11 || month < 2) return "겨울";
+  if (month < 5) return "봄";
+  if (month < 8) return "여름";
+  return "가을";
+}
+
+export const lightModes = ["자동", "노을", "밤", "새벽", "낮"] as const;
+export type LightMode = (typeof lightModes)[number];
+
 export const occupations = [
   { id: 2, name: "농부", portrait: "farmer" },
   { id: 1, name: "어부", portrait: "fisher" },

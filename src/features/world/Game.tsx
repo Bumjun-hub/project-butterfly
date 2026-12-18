@@ -8,6 +8,8 @@ import { ListIcon } from "@phosphor-icons/react/dist/ssr/List";
 import { SignOutIcon } from "@phosphor-icons/react/dist/ssr/SignOut";
 import { CompassIcon } from "@phosphor-icons/react/dist/ssr/Compass";
 import { SunIcon } from "@phosphor-icons/react/dist/ssr/Sun";
+import { MoonStarsIcon } from "@phosphor-icons/react/dist/ssr/MoonStars";
+import { SunHorizonIcon } from "@phosphor-icons/react/dist/ssr/SunHorizon";
 import { CloudRainIcon } from "@phosphor-icons/react/dist/ssr/CloudRain";
 import { FastForwardIcon } from "@phosphor-icons/react/dist/ssr/FastForward";
 import { CaretUpIcon } from "@phosphor-icons/react/dist/ssr/CaretUp";
@@ -18,7 +20,13 @@ import { useStore } from "zustand";
 import { CIVILIZATION_AGES, RESOURCES } from "@/engine/catalog";
 import { getPendingEvent } from "@/engine";
 import { paintIsland } from "@/rendering/island";
-import { landscape, occupations } from "@/rendering/landscape";
+import {
+  landscape,
+  occupations,
+  seasonOf,
+  lightModes,
+  type LightMode,
+} from "@/rendering/landscape";
 import type { mountIsland, View } from "@/rendering/diorama";
 import { Butterfly, Icon } from "./Icon";
 import { createSession, type GameSession, SPEEDS } from "./session";
@@ -27,12 +35,24 @@ import { Outcome } from "./Outcome";
 import "./game.css";
 
 const homeAngle = -4;
-function Island({ game }: { game: GameSession }) {
+type Phase = Exclude<LightMode, "자동">;
+function Island({
+  game,
+  phase,
+  onPhase,
+}: {
+  game: GameSession;
+  phase: Phase;
+  onPhase: (value: Phase) => void;
+}) {
   const { world, running, panel, mapGeneration } = game;
   const [returnZoom, saveZoom] = useState<number | null>(null);
   const watching = returnZoom !== null;
   const [selected, select] = useState<number | null>(null);
   const [task, onTask] = useState("");
+  const [lightMode, setLightMode] = useState<LightMode>("자동");
+  const nextMode = lightModes[lightModes.indexOf(lightMode) + 1] ?? "자동";
+  const LightIcon = phase === "밤" ? MoonStarsIcon : phase === "낮" ? SunIcon : SunHorizonIcon;
   const plan = useMemo(() => landscape(world), [world]);
   const focus = watching && selected !== null && selected < plan.village.homes ? selected : null;
   const label = useRef<HTMLDivElement>(null);
@@ -56,6 +76,8 @@ function Island({ game }: { game: GameSession }) {
     () => ({
       plan,
       month: game.month,
+      lightMode,
+      onPhase,
       focus,
       onTask,
       label,
@@ -72,6 +94,8 @@ function Island({ game }: { game: GameSession }) {
       world.tick,
       plan,
       game.month,
+      lightMode,
+      onPhase,
       focus,
       zoom,
       angle,
@@ -93,7 +117,10 @@ function Island({ game }: { game: GameSession }) {
     if (!node || flat) return;
     let active = true;
     function fallback() {
-      if (active) setFlat(true);
+      if (active) {
+        onPhase("낮");
+        setFlat(true);
+      }
     }
     node.addEventListener("webglcontextlost", fallback);
     import("@/rendering/diorama")
@@ -109,14 +136,14 @@ function Island({ game }: { game: GameSession }) {
       renderer.current?.dispose();
       renderer.current = null;
     };
-  }, [flat]);
+  }, [flat, onPhase]);
   useEffect(() => {
     if (!flat) return;
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(2, 0, 0, 2, 0, 0);
-    paintIsland(ctx, world);
-  }, [world, flat]);
+    paintIsland(ctx, world, game.month);
+  }, [world, flat, game.month]);
   function follow(id: number | null) {
     if (!watching) saveZoom(zoom);
     select(id);
@@ -133,6 +160,21 @@ function Island({ game }: { game: GameSession }) {
   }
   return (
     <div className="chart">
+      {flat ? (
+        <span className="daylight">{seasonOf(game.month)}</span>
+      ) : (
+        <button
+          type="button"
+          className="daylight"
+          aria-label={`시간대 변경 · ${seasonOf(game.month)} · ${phase} · ${lightMode === "자동" ? "자동" : "고정"}`}
+          title={`${nextMode} 시간대로 변경`}
+          onClick={() => setLightMode(nextMode)}
+        >
+          <LightIcon weight="fill" aria-hidden="true" />
+          {seasonOf(game.month)} · {phase}
+          <small>{lightMode === "자동" ? "자동" : "고정"}</small>
+        </button>
+      )}
       <div className="viewport">
         <canvas
           key={flat ? "flat" : "model"}
@@ -328,7 +370,7 @@ function DecisionNotice({ game }: { game: GameSession }) {
   );
 }
 
-function Clock({ game }: { game: GameSession }) {
+function Clock({ game, phase }: { game: GameSession; phase: Phase }) {
   const { world, running, speed, toggle, advance, setSpeed, open, decision } = game;
   const pending = getPendingEvent(world);
   return (
@@ -355,7 +397,13 @@ function Clock({ game }: { game: GameSession }) {
             role="img"
             aria-label={world.weather === "rain" ? "비" : "맑음"}
           >
-            {world.weather === "rain" ? <CloudRainIcon weight="fill" /> : <SunIcon weight="fill" />}
+            {world.weather === "rain" ? (
+              <CloudRainIcon weight="fill" />
+            ) : phase === "밤" ? (
+              <MoonStarsIcon weight="fill" />
+            ) : (
+              <SunIcon weight="fill" />
+            )}
           </span>
           <div className="calendar">
             <strong>
@@ -445,6 +493,7 @@ function Clock({ game }: { game: GameSession }) {
 }
 
 export function Game() {
+  const [phase, onPhase] = useState<Phase>("낮");
   const [store] = useState(() => createSession());
   const game = useStore(store);
   const { world, running, speed, tick, open, pause, toggle, month } = game;
@@ -538,8 +587,8 @@ export function Game() {
         </div>
       </header>
       <div className={`seascape ${world.weather}`}>
-        <Island game={game} />
-        <Clock game={game} />
+        <Island game={game} phase={phase} onPhase={onPhase} />
+        <Clock game={game} phase={phase} />
       </div>
       {game.panel && <Panel key={game.panel} game={game} />}
     </main>

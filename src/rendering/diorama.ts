@@ -13,7 +13,10 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
-import { taskFor, type Landscape } from "./landscape";
+import { daylight } from "./daylight";
+import type { Point } from "./geometry";
+import { seasonOf, taskFor, type Landscape, type LightMode } from "./landscape";
+import { seasonalLayer } from "./seasons";
 import { villageLife } from "./life";
 import { meadow, terrain } from "./terrain";
 import { settlement, woodland } from "./village";
@@ -38,6 +41,11 @@ export function createIslandScene() {
   light.shadow.normalBias = 0.024;
   const sky = new HemisphereLight(0xe0efff, 0x927557, 1.82);
   scene.add(sky, light);
+  const lighting = daylight(light, sky);
+  scene.add(lighting.lanterns, lighting.pools);
+  let season: ReturnType<typeof seasonOf> = seasonOf(0);
+  let remaining = 0;
+  const colors = new Map<string, ReturnType<typeof seasonalLayer>>();
   const material = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
   material.shadowSide = DoubleSide;
   const life = villageLife(material);
@@ -45,6 +53,7 @@ export function createIslandScene() {
   const layers = new Map<string, Mesh<BufferGeometry, MeshLambertMaterial>>();
   function set(name: string, build: () => BufferGeometry) {
     const geometry = build();
+    colors.set(name, seasonalLayer(geometry, season));
     const old = layers.get(name);
     if (old) {
       old.geometry.dispose();
@@ -59,6 +68,11 @@ export function createIslandScene() {
     scene.add(mesh);
   }
   let previous: Landscape | undefined;
+  function rebuildVillage(plan: Landscape) {
+    const lights: Point[] = [];
+    set("village", () => settlement(plan.seed, plan.village, life.sites, lights));
+    lighting.place(lights);
+  }
   function sync(plan: Landscape, grow = false) {
     const { seed, canopy, village, weather } = plan;
     const reset = previous?.seed !== seed;
@@ -71,17 +85,16 @@ export function createIslandScene() {
     if (reset || !grow) life.reset();
     if (changed || (!grow && life.building)) {
       life.refresh(seed, village, grow && !reset);
-      set("village", () => settlement(seed, village, life.sites));
+      rebuildVillage(plan);
     }
     life.animate(0);
-    const rainy = weather === "rain";
-    light.color.setHex(rainy ? 0xc5defb : 0xffe2b1);
-    light.intensity = rainy ? 1.6 : 2.46;
-    sky.color.setHex(rainy ? 0xc6deff : 0xe0efff);
+    if (reset || !grow) lighting.update("자동", weather === "rain", 0, true, false);
     previous = plan;
     return changed || reset || !grow;
   }
   function dispose() {
+    lighting.dispose();
+    colors.clear();
     life.dispose();
     for (const mesh of layers.values()) mesh.geometry.dispose();
     layers.clear();
@@ -91,14 +104,30 @@ export function createIslandScene() {
   }
   function animate(delta: number) {
     if (!life.animate(delta) || !previous) return false;
-    const { seed, village } = previous;
-    set("village", () => settlement(seed, village, life.sites));
+    rebuildVillage(previous);
     return true;
   }
   return {
     scene,
     poses: life.poses,
-    season: life.season,
+    lighting,
+    season(month: number, snap: boolean) {
+      life.season(month, snap);
+      const next = seasonOf(month);
+      if (next === season && !snap) return;
+      season = next;
+      remaining = snap ? 0 : 0.48;
+      for (const layer of colors.values()) {
+        layer.change(next);
+        if (snap) layer.apply(1);
+      }
+    },
+    blendSeason(delta: number) {
+      if (remaining <= 0) return false;
+      for (const layer of colors.values()) layer.apply(Math.min(1, delta / remaining));
+      remaining = Math.max(0, remaining - delta);
+      return remaining > 0;
+    },
     sync,
     animate,
     get building() {
@@ -119,6 +148,8 @@ export interface View {
   generation: number;
   tick: number;
   month: number;
+  lightMode: LightMode;
+  onPhase: (phase: Exclude<LightMode, "자동">) => void;
   focus: number | null;
   label: { readonly current: HTMLDivElement | null };
   onTask: (task: string) => void;
@@ -136,6 +167,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
   renderer.shadowMap.type = BasicShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const model = createIslandScene();
+  const chart = canvas.closest<HTMLElement>(".chart");
   const marker = new Mesh(
     new RingGeometry(0.24, 0.272, 36),
     new MeshBasicMaterial({ color: 0xffd044, depthWrite: false }),
@@ -157,6 +189,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     burst = 0;
   let reduced = first.motion === "reduced";
   let lastFrame = 0;
+  let phase: LightMode = "낮";
   let centerX = 0,
     centerZ = 0.3,
     centerY = 0.08,
@@ -186,6 +219,22 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const elapsed = lastFrame ? Math.max(0, time - lastFrame) : 16;
     const delta = Math.min(elapsed, 40) / 1000;
     const moving = !reduced && !target.blocked && (target.live || burst > 0 || model.building);
+    if (reset || freeze) model.lighting.reset();
+    const sky = model.lighting.update(
+      target.lightMode,
+      target.plan.weather === "rain",
+      Math.min(elapsed, 150) / 1000,
+      reset || reduced || target.blocked,
+      moving && target.live,
+    );
+    if (phase !== sky.phase) {
+      phase = sky.phase;
+      target.onPhase(phase);
+    }
+    const ocean = sky.glow.toFixed(2);
+    if (chart?.style.getPropertyValue("--night") !== ocean)
+      chart?.style.setProperty("--night", ocean);
+    const changing = model.blendSeason(target.blocked ? 1 : Math.min(elapsed, 150) / 1000);
     // Drop resolution only during slow animation. Paused views always use full detail.
     if (!moving) slowFrames = 0;
     else if (!preview) slowFrames = elapsed > 80 ? slowFrames + 1 : 0;
@@ -240,6 +289,8 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       centerZ + Math.cos(yaw) * 20,
     );
     camera.lookAt(centerX, centerY, centerZ);
+    // Bias the glow toward the camera so the window sill doesn't cut the halo in half.
+    model.lighting.lanterns.position.set(Math.sin(yaw), 0.6575, Math.cos(yaw)).multiplyScalar(0.17);
     camera.updateProjectionMatrix();
     marker.visible = !!person;
     const label = target.label.current;
@@ -258,6 +309,8 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const activity = moving ? (model.building ? "building" : "walking") : "still";
     if (canvas.dataset.activity !== activity) canvas.dataset.activity = activity;
     if (
+      changing ||
+      sky.changing ||
       moving ||
       angle !== target.angle ||
       zoom !== goal ||
@@ -308,6 +361,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       document.removeEventListener("visibilitychange", visibility);
       observer.disconnect();
       marker.geometry.dispose();
+      chart?.style.removeProperty("--night");
       marker.material.dispose();
       model.dispose();
       renderer.dispose();

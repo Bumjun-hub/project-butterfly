@@ -13,6 +13,12 @@ export function ring(count: number, point: (angle: number, i: number) => Point):
 
 // Bake the small parts into one flat-shaded vertex buffer per independently changing layer.
 export class Facets {
+  constructor(private lights?: Point[]) {}
+
+  lamp(x: number, y: number, z: number) {
+    this.lights?.push(this.transform([x, y, z]));
+  }
+
   private positions: number[] = [];
   private colors: number[] = [];
   private color = new Color();
