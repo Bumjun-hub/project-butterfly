@@ -213,22 +213,6 @@
   opacity: var(--night, 0);
   pointer-events: none;
 }
-.game .crew-select {
-  position: absolute;
-  z-index: 2;
-  top: calc(clamp(12px, 1.7vh, 24px) + clamp(64px, 5.2vw, 106px));
-  left: var(--edge);
-  width: 166px;
-  min-height: 36px;
-  padding: 0 9px;
-  border: 1px solid #edcd8c80;
-  border-radius: 18px;
-  color: var(--brass);
-  background: #04272ef2;
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
 .game .daylight {
   position: absolute;
   z-index: 2;
@@ -319,6 +303,7 @@
   border-top: 1px solid var(--rule);
 }
 .residents {
+  max-width: 47vw;
   position: absolute;
   z-index: 2;
   left: var(--edge);
@@ -326,14 +311,70 @@
   gap: clamp(16px, 2vw, 40px);
   text-shadow: var(--shade);
 }
-.residents fieldset {
+.roster {
   min-width: 0;
-  border: none;
+  display: flex;
+  align-items: center;
+}
+.roster-strip {
+  min-width: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding-block: 24px 6px;
+  margin-block: -24px -6px;
+}
+.roster[data-jobs="true"] {
+  --slot: clamp(66px, 5.25vw, 106px);
+  --arrow: 26px;
+}
+.residents:has(.browse) {
+  width: 100%;
+}
+.roster:has(.browse) {
+  flex: 1;
+  justify-content: center;
+}
+.roster[data-jobs="true"]:has(.browse) .roster-strip {
+  max-width: round(down, calc(100% - 2 * var(--arrow)), var(--slot));
+}
+
+.roster[data-jobs="true"] .roster-strip :where(fieldset) {
+  gap: 0;
   padding: 0;
+}
+.roster[data-jobs="true"] :where(fieldset button) {
+  width: var(--slot);
+  scroll-margin-inline: 0;
+}
+.roster .browse {
+  flex: none;
+  width: var(--arrow, 26px);
+  height: 44px;
+  border-radius: 14px;
+  color: var(--brass);
+  background: #082326ed;
+  border: 1px solid var(--rim);
+}
+.browse:where(:first-child) svg {
+  rotate: 180deg;
+}
+.browse:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.residents fieldset {
+  width: max-content;
+  flex-shrink: 0;
+  border: none;
+  padding: 0 6px;
   margin: 0;
   gap: clamp(6px, 1vw, 24px);
 }
 .residents :where(fieldset) button {
+  scroll-snap-align: start;
+  scroll-margin-inline: 6px;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -1342,11 +1383,6 @@
     top: 84px;
     bottom: 116px;
   }
-  .game .crew-select {
-    top: 116px;
-    width: min(45vw, 164px);
-    font-size: 13px;
-  }
   .game .daylight {
     top: 116px;
     font-size: 13px;
@@ -1368,10 +1404,15 @@
     height: 34px;
   }
   .residents {
+    width: max-content;
+    max-width: calc(100% - 2 * var(--edge));
     bottom: 84px;
     left: 50%;
     transform: translateX(-50%);
     gap: clamp(10px, 4vw, 20px);
+  }
+  .roster[data-jobs="true"] {
+    --slot: clamp(64px, 15vw, 84px);
   }
   .residents img {
     width: clamp(42px, 13vw, 72px);
@@ -1530,18 +1571,20 @@
   .tracking[data-side="left"] .watch-panel {
     bottom: 25px;
   }
-  .game .crew-select ~ .village-motion {
-    top: 155px;
-  }
 }
 @media (max-width: 385px) {
   .village-motion {
     top: 153px;
   }
 }
-@media (max-width: 800px) and (orientation: portrait), (max-width: 660px) {
-  .game .crew-select ~ .village-motion {
-    top: 158px;
+@media (max-width: 370px), (min-width: 661px) and (max-width: 900px) and (orientation: landscape) {
+  .roster[data-jobs="true"] {
+    --slot: 58px;
+    --arrow: 23px;
+  }
+  .roster[data-jobs="true"] .nameplate {
+    padding-inline: 1px;
+    font-size: 12px;
   }
 }
 @media (max-width: 370px) {
@@ -1611,6 +1654,9 @@
     min-width: 32px;
     width: 32px;
     font-size: 22px;
+  }
+  .residents {
+    max-width: 43vw;
   }
   .residents img {
     width: 40px;

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import Image from "next/image";
 import { BookOpenIcon } from "@phosphor-icons/react/dist/ssr/BookOpen";
 import { GitForkIcon } from "@phosphor-icons/react/dist/ssr/GitFork";
@@ -20,7 +20,7 @@ import { useStore } from "zustand";
 import { CIVILIZATION_AGES, RESOURCES } from "@/engine/catalog";
 import { getPendingEvent } from "@/engine";
 import { paintIsland } from "@/rendering/island";
-import { landmarks } from "@/rendering/landmarks";
+import { landmarks, type Landmark } from "@/rendering/landmarks";
 import {
   landscape,
   occupations,
@@ -39,6 +39,110 @@ import "./game.css";
 const months = Array.from({ length: 12 }, (_, month) => month);
 const homeAngle = -4;
 type Phase = Exclude<LightMode, "자동">;
+function ResidentList({
+  homes,
+  buildings,
+  focus,
+  follow,
+}: {
+  homes: number;
+  buildings: readonly Landmark[];
+  focus: View["focus"];
+  follow: (id: View["focus"]) => void;
+}) {
+  const frame = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLFieldSetElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  const newest = buildings.at(-1);
+  const atEnd = useRef(false);
+  const updateEdges = useCallback(() => {
+    const row = strip.current;
+    if (!row) return;
+    atEnd.current = row.scrollLeft + row.clientWidth >= row.scrollWidth - 1;
+    setEdges({ start: row.scrollLeft < 1, end: atEnd.current });
+  }, []);
+  useEffect(() => {
+    const container = frame.current;
+    const content = list.current;
+    const row = strip.current;
+    if (!container || !content || !row) return;
+    const resize = new ResizeObserver(() => {
+      if (atEnd.current) row.scrollLeft = row.scrollWidth;
+      setOverflow(content.offsetWidth > container.clientWidth + 1);
+      updateEdges();
+    });
+    resize.observe(container);
+    resize.observe(content);
+    resize.observe(row);
+    return () => resize.disconnect();
+  }, [updateEdges]);
+  useEffect(() => {
+    const row = strip.current;
+    if (row && newest && overflow) row.scrollLeft = row.scrollWidth;
+  }, [newest, overflow]);
+  function step(direction: number) {
+    const row = strip.current;
+    if (row) row.scrollBy({ left: direction * row.clientWidth * 0.8 });
+  }
+  const jobs = [
+    ...occupations.filter((o) => o.id < homes),
+    ...buildings.map((id) => ({ id, name: landmarks[id].role, portrait: `job-${id}` })),
+  ];
+  return (
+    <div className="roster" ref={frame} data-jobs={buildings.length > 0}>
+      {overflow && (
+        <button
+          type="button"
+          className="browse"
+          aria-label="이전 직업"
+          disabled={edges.start}
+          onClick={() => step(-1)}
+        >
+          <Icon name="arrow" size={18} />
+        </button>
+      )}
+      <div className="roster-strip" ref={strip} onScroll={updateEdges}>
+        <fieldset ref={list} aria-label="주민 따라가기">
+          {jobs.map(({ id, name, portrait }) => (
+            <button
+              type="button"
+              key={id}
+              aria-pressed={focus === id}
+              title={typeof id === "string" ? `${name} · ${landmarks[id].name}` : name}
+              onClick={() => follow(focus === id ? null : id)}
+            >
+              <span className="portrait">
+                <Image
+                  src={`/hud/${portrait}.webp`}
+                  width={96}
+                  height={96}
+                  unoptimized
+                  alt=""
+                  draggable={false}
+                />
+              </span>
+              <span className="nameplate">{name}</span>
+            </button>
+          ))}
+        </fieldset>
+      </div>
+      {overflow && (
+        <button
+          type="button"
+          className="browse"
+          aria-label="다음 직업"
+          disabled={edges.end}
+          onClick={() => step(1)}
+        >
+          <Icon name="arrow" size={18} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 function Island({
   game,
   phase,
@@ -56,7 +160,6 @@ function Island({
   const [lightMode, setLightMode] = useState<LightMode>("자동");
   const nextMode = lightModes[lightModes.indexOf(lightMode) + 1] ?? "자동";
   const LightIcon = phase === "밤" ? MoonStarsIcon : phase === "낮" ? SunIcon : SunHorizonIcon;
-  const buildings = world.buildings;
   const plan = useMemo(() => landscape(world), [world]);
   const focus =
     !watching || selected === null
@@ -173,21 +276,6 @@ function Island({
   }
   return (
     <div className="chart" data-following={focus !== null}>
-      {!flat && plan.village.buildings.length > 0 && (
-        <select
-          className="crew-select"
-          aria-label="건물 주민 따라가기"
-          value={typeof focus === "string" ? focus : ""}
-          onChange={(e) => follow(buildings.find((id) => id === e.currentTarget.value) ?? null)}
-        >
-          <option value="">건물 주민</option>
-          {buildings.map((id) => (
-            <option key={id} value={id}>
-              {landmarks[id].role} · {landmarks[id].name}
-            </option>
-          ))}
-        </select>
-      )}
       {flat ? (
         <span className="daylight">{seasonOf(game.month)}</span>
       ) : (
@@ -258,30 +346,12 @@ function Island({
         <>
           {plan.village.homes > 0 && (
             <div className="residents">
-              <fieldset aria-label="주민 따라가기">
-                {occupations
-                  .filter((o) => o.id < plan.village.homes)
-                  .map((o) => (
-                    <button
-                      type="button"
-                      key={o.id}
-                      aria-pressed={focus === o.id}
-                      onClick={() => follow(focus === o.id ? null : o.id)}
-                    >
-                      <span className="portrait">
-                        <Image
-                          src={`/hud/${o.portrait}.webp`}
-                          width={96}
-                          height={96}
-                          unoptimized
-                          alt=""
-                          draggable={false}
-                        />
-                      </span>
-                      <span className="nameplate">{o.name}</span>
-                    </button>
-                  ))}
-              </fieldset>
+              <ResidentList
+                homes={plan.village.homes}
+                buildings={plan.village.buildings}
+                focus={focus}
+                follow={follow}
+              />
               <button
                 type="button"
                 className="observe"

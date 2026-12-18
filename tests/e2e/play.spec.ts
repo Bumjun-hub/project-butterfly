@@ -142,8 +142,25 @@ test("stops at harvest, applies a decision once and unlocks the academy", async 
   await page.getByRole("button", { name: "다음 사건" }).click();
   await page.getByRole("button", { name: /농업 연구소/ }).click();
   await expect(recap).toContainText("자연과의 공존 획득");
+  const roster = page.getByRole("group", { name: "주민 따라가기" });
+  await expect(roster.getByRole("button")).toHaveText([
+    "농부",
+    "어부",
+    "짐꾼",
+    "물지게꾼",
+    "교사",
+    "연구원",
+    "숲지기",
+  ]);
+  await expect(roster.getByRole("button", { name: "숲지기" })).toBeInViewport({ ratio: 0.95 });
   await page.getByRole("button", { name: "일시정지" }).click();
   await expect(page.getByText("5년", { exact: true })).toBeVisible();
+  const teacher = roster.getByRole("button", { name: "교사" });
+  await teacher.click();
+  await expect(teacher).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".watch-panel")).toContainText("교사");
+  await teacher.click();
+  await expect(teacher).toHaveAttribute("aria-pressed", "false");
 });
 
 test("pauses, changes speed, skips an event and supports uninterrupted play", async ({ page }) => {
