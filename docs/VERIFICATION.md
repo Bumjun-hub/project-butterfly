@@ -1,5 +1,11 @@
 # 실행 검증 기록
 
+## 2026-12-18 · 전담 주민과 일터 추적
+
+- 변경한 TypeScript 파일의 Biome 검사, CSS 린트와 `tsc --noEmit`을 통과했다. `npm.cmd test -- tests/unit/workers.test.ts tests/unit/landmarks.test.ts tests/unit/routine.test.ts tests/unit/life.test.ts tests/unit/rendering.test.ts`에서 5개 파일 25개 검사가 통과했다.
+- 개발 서버와 Chromium 한 개로 시드 0에서 농법 연구를 선택했다. 390×844에서 교사 추적 중 눈으로 인한 작업 중단, 맑은 해의 수업 문구와 표시 범위를 확인했다. 1280×720에서 움직임을 켜고 관찰 종료 후 추적 표시가 닫히는지 검사했다.
+- 별도 로컬 렌더링 검사에서 건물 9종이 모두 있는 도시를 구성해 건물별 시야를 확인했다. 같은 렌더러로 직업 9종을 비교하는 24프레임 GIF를 만들었다. 전체 빌드와 브라우저 회귀 검사는 실행하지 않았다.
+
 ## 2026-12-18 · 선택별 건물
 
 - 변경 코드와 테스트 9개 파일의 Biome 검사 및 `tsc --noEmit` 통과. `npm.cmd test -- tests/unit/landmarks.test.ts tests/unit/life.test.ts tests/unit/rendering.test.ts tests/unit/branches.test.ts tests/unit/routine.test.ts`에서 5개 파일 23개 검사가 통과했다.

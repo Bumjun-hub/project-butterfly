@@ -21,7 +21,7 @@ import { useStore } from "zustand";
 import { CIVILIZATION_AGES, RESOURCES } from "@/engine/catalog";
 import { getPendingEvent } from "@/engine";
 import { paintIsland } from "@/rendering/island";
-import { builtLandmarks } from "@/rendering/landmarks";
+import { builtLandmarks, landmarks } from "@/rendering/landmarks";
 import {
   landscape,
   occupations,
@@ -51,14 +51,23 @@ function Island({
   const { world, running, panel, mapGeneration } = game;
   const [returnZoom, saveZoom] = useState<number | null>(null);
   const watching = returnZoom !== null;
-  const [selected, select] = useState<number | null>(null);
+  const [selected, select] = useState<View["focus"]>(null);
   const [task, onTask] = useState("");
   const [lightMode, setLightMode] = useState<LightMode>("자동");
   const nextMode = lightModes[lightModes.indexOf(lightMode) + 1] ?? "자동";
   const LightIcon = phase === "밤" ? MoonStarsIcon : phase === "낮" ? SunIcon : SunHorizonIcon;
   const buildings = useMemo(() => Array.from(builtLandmarks(game.history).keys()), [game.history]);
   const plan = useMemo(() => landscape(world, buildings), [world, buildings]);
-  const focus = watching && selected !== null && selected < plan.village.homes ? selected : null;
+  const focus =
+    !watching || selected === null
+      ? null
+      : typeof selected === "string"
+        ? plan.village.buildings.includes(selected)
+          ? selected
+          : null
+        : selected < plan.village.homes
+          ? selected
+          : null;
   const label = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [zoom, setZoom] = useState(1);
@@ -148,7 +157,7 @@ function Island({
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     paintIsland(ctx, world, game.month);
   }, [world, flat, game.month]);
-  function follow(id: number | null) {
+  function follow(id: View["focus"]) {
     if (!watching) saveZoom(zoom);
     select(id);
   }
@@ -164,6 +173,21 @@ function Island({
   }
   return (
     <div className="chart">
+      {!flat && plan.village.buildings.length > 0 && (
+        <select
+          className="crew-select"
+          aria-label="건물 주민 따라가기"
+          value={typeof focus === "string" ? focus : ""}
+          onChange={(e) => follow(buildings.find((id) => id === e.currentTarget.value) ?? null)}
+        >
+          <option value="">건물 주민</option>
+          {buildings.map((id) => (
+            <option key={id} value={id}>
+              {landmarks[id].role} · {landmarks[id].name}
+            </option>
+          ))}
+        </select>
+      )}
       {flat ? (
         <span className="daylight">{seasonOf(game.month)}</span>
       ) : (
@@ -218,7 +242,9 @@ function Island({
                   aria-label="전체"
                   title="전체 마을 보기"
                 >
-                  {occupations.find((o) => o.id === focus)?.name}
+                  {typeof focus === "string"
+                    ? landmarks[focus].role
+                    : occupations.find((o) => o.id === focus)?.name}
                   <Icon name="close" size={14} />
                 </button>
                 <span>{task}</span>

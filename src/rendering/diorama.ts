@@ -16,6 +16,7 @@ import {
 import { atmosphere } from "./atmosphere";
 import { daylight } from "./daylight";
 import type { Point } from "./geometry";
+import type { Landmark } from "./landmarks";
 import { precipitation, seasonOf, taskFor, type Landscape, type LightMode } from "./landscape";
 import { adaptiveResolution } from "./resolution";
 import type { Routine } from "./residents";
@@ -24,6 +25,7 @@ import { villageLife } from "./life";
 import { nature } from "./nature";
 import { meadow, terrain } from "./terrain";
 import { settlement, woodland } from "./village";
+import { workplaceViews } from "./workers";
 
 // Static layers stay batched while separate props move on a presentation clock.
 export function createIslandScene() {
@@ -122,6 +124,8 @@ export function createIslandScene() {
   return {
     scene,
     poses: life.poses,
+    workplaces: life.workplaces,
+    updateCrew: life.updateCrew,
     lighting,
     effects,
     outdoors,
@@ -164,7 +168,7 @@ export interface View {
   month: number;
   lightMode: LightMode;
   onPhase: (phase: Exclude<LightMode, "자동">) => void;
-  focus: number | null;
+  focus: number | Landmark | null;
   label: { readonly current: HTMLDivElement | null };
   onTask: (task: string) => void;
 }
@@ -208,6 +212,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     centerY = 0.08,
     task = "";
   const resolution = adaptiveResolution();
+  let elevation = 13.15;
   function draw(time: number) {
     frame = 0;
     if (!width || !height || document.hidden) return;
@@ -256,16 +261,24 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       burst = Math.max(0, burst - delta);
       if (model.animate(delta, { phase: sky.routinePhase, weather }))
         renderer.shadowMap.needsUpdate = true;
-    }
+    } else model.updateCrew({ phase: sky.routinePhase, weather });
     const blend = 1 - Math.exp(-delta / 0.075);
     const move = (value: number, to: number) =>
       snap || Math.abs(to - value) < 0.002 ? to : value + (to - value) * blend;
-    angle = move(angle, target.angle);
-    const person = target.focus === null ? undefined : model.poses[target.focus];
+    const viewpoint = typeof target.focus === "string" ? workplaceViews[target.focus] : undefined;
+    const heading = target.angle + (viewpoint?.[0] ?? 0);
+    const altitude = viewpoint?.[1] ?? 13.15;
+    angle = move(angle, heading);
+    elevation = move(elevation, altitude);
+    const resident = typeof target.focus === "number" ? model.poses[target.focus] : undefined;
+    const worker =
+      typeof target.focus === "string" ? model.workplaces.get(target.focus) : undefined;
+    const person = worker ?? resident;
     const text =
-      person && target.focus !== null
-        ? person.task || taskFor(target.focus, month, person.work > 0.08, person.returning)
-        : "";
+      person?.task ||
+      (resident && typeof target.focus === "number"
+        ? taskFor(target.focus, month, resident.work > 0.08, resident.returning)
+        : "");
     if (text !== task) {
       task = text;
       target.onTask(task);
@@ -276,15 +289,25 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
         : from + (to - from) * (1 - Math.exp(-delta / 0.18));
     // Keep the wider village in view. Track more closely when zoomed in or on a phone.
     const aspect = width / height;
-    const goal = target.zoom * (person && aspect < 1 ? 1.34 : 1);
+    const goal = worker
+      ? (aspect < 1 ? 3.9 : 3.1) + (target.zoom - 1)
+      : target.zoom * (person && aspect < 1 ? 1.34 : 1);
     zoom = move(zoom, goal);
     const yaw = (angle * Math.PI) / 180;
     const half =
       Math.max(4.28 + Math.sin(yaw) ** 2 * 1.65, (aspect < 1 ? 5.9 : 8.45) / aspect) / zoom;
     const range = Math.min(half, half * aspect);
     const offset = (n: number, limit: number) => n - Math.min(limit, Math.max(-limit, n)) * 0.94;
-    const x = person ? offset(person.x, range * (aspect < 1 ? 0.44 : 0.9)) : 0;
-    const z = person ? 0.3 + offset(person.z - 0.3, range * 0.55) : 0.3;
+    const x = worker
+      ? worker.x - Math.sin(yaw) * 0.27
+      : person
+        ? offset(person.x, range * (aspect < 1 ? 0.44 : 0.9))
+        : 0;
+    const z = worker
+      ? worker.z - Math.cos(yaw) * 0.27
+      : person
+        ? 0.3 + offset(person.z - 0.3, range * 0.55)
+        : 0.3;
     const y = person ? person.y + 0.12 : 0.08;
     centerX = follow(centerX, x);
     centerZ = follow(centerZ, z);
@@ -296,12 +319,14 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     camera.bottom = -half;
     camera.position.set(
       centerX + Math.sin(yaw) * 20,
-      centerY + 13.15,
+      centerY + elevation,
       centerZ + Math.cos(yaw) * 20,
     );
     camera.lookAt(centerX, centerY, centerZ);
     // Bias the glow toward the camera so the window sill doesn't cut the halo in half.
-    model.lighting.lanterns.position.set(Math.sin(yaw), 0.6575, Math.cos(yaw)).multiplyScalar(0.17);
+    model.lighting.lanterns.position
+      .set(Math.sin(yaw), elevation / 20, Math.cos(yaw))
+      .multiplyScalar(0.17);
     camera.updateProjectionMatrix();
     marker.visible = !!person;
     const label = target.label.current;
@@ -312,7 +337,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       const left = ((anchor.x + 1) * width) / 2;
       const top = ((1 - anchor.y) * height) / 2;
       label.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-      const side = left > Math.max(width * 0.5, width - 276) ? "left" : "right";
+      const side = !worker && left > Math.max(width * 0.5, width - 276) ? "left" : "right";
       if (label.dataset.side !== side) label.dataset.side = side;
     }
     renderer.render(model.scene, camera);
@@ -324,7 +349,8 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       changing ||
       sky.changing ||
       moving ||
-      angle !== target.angle ||
+      angle !== heading ||
+      elevation !== altitude ||
       zoom !== goal ||
       centerX !== x ||
       centerZ !== z ||

@@ -151,6 +151,22 @@
   opacity: var(--night, 0);
   pointer-events: none;
 }
+.game .crew-select {
+  position: absolute;
+  z-index: 2;
+  top: clamp(64px, 5.1vw, 108px);
+  left: var(--edge);
+  width: 166px;
+  min-height: 36px;
+  padding: 0 9px;
+  border: 1px solid #edcd8c80;
+  border-radius: 18px;
+  color: var(--brass);
+  background: #04272ef2;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
 .game .daylight {
   position: absolute;
   z-index: 2;
@@ -875,6 +891,11 @@
     top: 84px;
     bottom: 116px;
   }
+  .game .crew-select {
+    top: 113px;
+    width: min(45vw, 164px);
+    font-size: 12px;
+  }
   .game .daylight {
     top: 113px;
     font-size: 12px;
@@ -993,6 +1014,11 @@
 @media (max-width: 385px) {
   .village-motion {
     top: 153px;
+  }
+}
+@media (max-width: 800px) and (orientation: portrait), (max-width: 660px) {
+  .game .crew-select ~ .village-motion {
+    top: 156px;
   }
 }
 @media (max-width: 370px) {

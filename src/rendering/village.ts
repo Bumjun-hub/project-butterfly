@@ -277,6 +277,8 @@ export function woodland(seed: number, canopy: number) {
     const size = 0.47 + random() * 0.65;
     const [marketX, marketZ] = element(plots, landmarks.market.lot);
     if (Math.abs(x - marketX) < 0.91 && z > marketZ && z < marketZ + 1.55) continue;
+    // Keep the work yards of the waterworks and nursery clear.
+    if (Math.hypot(x + 3.24, z - 3.78) < 0.95 || Math.hypot(x + 5.7, z - 2.94) < 0.85) continue;
     if (Math.hypot(x - hearth[0], z - hearth[2]) < 0.93) continue;
     m.place(x, 0, z, a, size, () => tree(m, j, canopy));
     m.cone(x - 0.22, 0.01, z + 0.18, 0.21, 0.105, 0.23, j % 2 ? 0x719643 : 0x507b37, 5);

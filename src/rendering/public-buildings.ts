@@ -20,7 +20,7 @@ const roofs: Record<Landmark, number> = {
 
 export function publicBuilding(m: Facets, id: Landmark, part?: BuildingPart) {
   const roof = roofs[id];
-  const height = id === "post" ? 1.37 : id === "market" ? 0.64 : 0.84;
+  const height = id === "post" ? 1.76 : id === "market" ? 0.64 : 0.84;
   if (!part || part === "base") m.box(0, 0, 0, 1.13, 0.12, 0.91, 0x918476);
   if (!part || part === "frame") {
     for (const x of [-0.47, 0.47])
@@ -37,6 +37,9 @@ export function publicBuilding(m: Facets, id: Landmark, part?: BuildingPart) {
       }
       m.lamp(0, 0.54, 0.29);
     } else if (id === "post") {
+      m.box(0, 1.03, 0.54, 1.09, 0.07, 0.75, wood);
+      for (const x of [-0.5, 0.5]) m.box(x, 1.08, 0.865, 0.055, 0.24, 0.055, wood);
+      m.box(0, 1.26, 0.865, 1.09, 0.043, 0.043, wood);
       for (const y of [0.22, 0.54, 0.86]) m.box(0, y, 0.35, 1, 0.07, 0.06, wood);
       m.box(0, 0.91, 0, 1.08, 0.19, 0.87, cream);
       m.lamp(0, 1.16, 0.34);
@@ -133,7 +136,8 @@ export function publicBuilding(m: Facets, id: Landmark, part?: BuildingPart) {
     m.chimney(0.32, 1.8, -0.13);
   }
   if (id === "post" || id === "council") {
-    m.box(0, 1.76, 0, 0.04, 0.54, 0.04, wood);
-    m.tri(roof, [0, 2.3, 0], [0.47, 2.18, 0.05], [0, 2.05, 0]);
+    const top = id === "post" ? 2.69 : 2.3;
+    m.box(0, top - 0.54, 0, 0.04, 0.54, 0.04, wood);
+    m.tri(roof, [0, top, 0], [0.47, top - 0.12, 0.05], [0, top - 0.25, 0]);
   }
 }

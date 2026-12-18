@@ -3,6 +3,7 @@ import { Facets } from "./geometry";
 import type { Landscape } from "./landscape";
 import { arm, head, residents, type Routine } from "./residents";
 import { sailboat } from "./terrain";
+import { workplaceCrew } from "./workers";
 import { type BuildingPart, homes, buildLot, villageLots, type Lot, sails, crops } from "./village";
 
 type Plot = ReturnType<typeof homes>[number];
@@ -159,6 +160,8 @@ function construction(
 export function villageLife(material: Material) {
   const group = new Group();
   const people = residents(material);
+  const crew = workplaceCrew(material);
+  group.add(crew.group);
   const leaves = new MeshLambertMaterial({ vertexColors: true });
   const bed = mesh(leaves, crops);
   const fields = [bed, bed.clone(), bed.clone()];
@@ -280,7 +283,11 @@ export function villageLife(material: Material) {
     previousLevel = v.technology;
     pivot.visible = count > 0 && v.age !== "settlement";
   }
-  let currentRoutine: Routine | undefined;
+  const initialRoutine: Routine = { phase: "낮", weather: "clear" };
+  let currentRoutine = initialRoutine;
+  function updateCrew(conditions: Routine) {
+    crew.update(lots, sites, seconds, conditions);
+  }
   function animate(delta: number, conditions = currentRoutine) {
     currentRoutine = conditions;
     seconds += delta;
@@ -303,11 +310,14 @@ export function villageLife(material: Material) {
         completed = true;
       }
     }
+    updateCrew(conditions);
     return completed;
   }
   return {
     group,
     poses: people.poses,
+    workplaces: crew.positions,
+    updateCrew,
     season,
     refresh,
     animate,
@@ -317,11 +327,12 @@ export function villageLife(material: Material) {
     },
     reset() {
       seconds = 0;
-      currentRoutine = undefined;
+      currentRoutine = initialRoutine;
       people.reset();
     },
     dispose() {
       people.dispose();
+      crew.dispose();
       bed.geometry.dispose();
       leaves.dispose();
       blades.geometry.dispose();
