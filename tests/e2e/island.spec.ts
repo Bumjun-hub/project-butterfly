@@ -169,12 +169,14 @@ test("redraws the same seed on checkout and draws no idle frames", async ({ page
       }),
   );
   expect(await draws()).toBe(idle);
-  await click(page, "평행세계");
-  await click(page, "원본 전환");
+  await click(page, "게임 메뉴");
+  await click(page, "두 마을 비교");
+  await click(page, "원래 세계로 돌아가기");
   await expect.poll(draws).toBeGreaterThan(idle);
   const original = await picture();
   expect(original.equals(branch)).toBe(false);
-  await click(page, "평행세계");
+  await click(page, "게임 메뉴");
+  await click(page, "두 마을 비교");
   await click(page, "분기 1 전환");
   await expect.poll(async () => branch.equals(await picture())).toBe(true);
 });

@@ -7,7 +7,7 @@ import { CONSEQUENCES, describeCivilization, getPendingEvent } from "@/engine";
 import { CORE_STATS } from "@/engine/catalog";
 import { builtLandmarks, buildingsFor, landmarks } from "@/rendering/landmarks";
 import { Changes, label, Outcome } from "./Outcome";
-import { Icon } from "./Icon";
+import { Butterfly, Icon } from "./Icon";
 import { History, Storage } from "./Archive";
 import { NewsLog, type NewsItem } from "./VillageNews";
 import { Worlds } from "./Worlds";
@@ -16,7 +16,7 @@ import type { GameSession } from "./session";
 const headings = {
   menu: "게임 메뉴",
   news: "마을 소식",
-  branches: "평행세계",
+  branches: "두 마을 비교",
   history: "문명 연대기",
   storage: "저장 및 불러오기",
   create: "새 세계 만들기",
@@ -92,9 +92,37 @@ export function output(id: Landmark, actual?: number) {
 
 type Choose = (eventId: string, choiceId: string, art: HTMLImageElement | null) => void;
 
+function ReturnToParent({ game }: { game: GameSession }) {
+  const parent = game.forkPoint?.parentId;
+  if (parent === undefined) return null;
+  return (
+    <button type="button" className="subtle" onClick={() => game.checkout(parent)}>
+      <Icon name="history" size={16} /> 원래 세계로 돌아가기
+    </button>
+  );
+}
+
+function WorldLinks({ game }: { game: GameSession }) {
+  if (!game.others.length) return null;
+  return (
+    <div className="world-links">
+      <button type="button" className="archive-action" onClick={() => game.open("branches")}>
+        <Icon name="branch" size={16} />두 마을 비교
+      </button>
+      <ReturnToParent game={game} />
+    </div>
+  );
+}
+
 function Event({ game, choose }: { game: GameSession; choose: Choose }) {
   const event = getPendingEvent(game.world);
   if (!event) return null;
+  const point = game.forkPoint;
+  const parent =
+    point?.eventId === event.eventId ? game.others.find((b) => b.id === point.parentId) : undefined;
+  const prior = parent?.history.find(
+    (entry) => entry.kind === "choice" && entry.decision.resolution.eventId === event.eventId,
+  );
   const built = game.world.buildings;
   const preview = (choice: string) => {
     const additions = buildingsFor(event.definitionId, choice).filter((id) => !built.includes(id));
@@ -111,6 +139,7 @@ function Event({ game, choose }: { game: GameSession; choose: Choose }) {
           {event.cause.sourceTick}년 선택에서 이어진 사건 · {CONSEQUENCES[event.cause.kind].title}
         </p>
       )}
+      {parent && <ReturnToParent game={game} />}
       <p>{event.description}</p>
       <p className="choice-playback">선택하면 {game.speed}배속으로 시간이 바로 흘러요.</p>
       <div className="choices">
@@ -131,7 +160,12 @@ function Event({ game, choose }: { game: GameSession; choose: Choose }) {
               draggable={false}
             />
             <span className="choice-summary">
-              <strong>{choice.prompt}</strong>
+              <strong>
+                {prior?.kind === "choice" && prior.decision.resolution.choiceId === choice.id && (
+                  <small className="prior-choice">이전 선택</small>
+                )}
+                {choice.prompt}
+              </strong>
               <span className="deltas">
                 {choice.effects.map((effect) => (
                   <span
@@ -251,6 +285,7 @@ function Overview({ game }: { game: GameSession }) {
             </div>
           ))}
         </div>
+        <WorldLinks game={game} />
         <div className="reports">
           <button type="button" onClick={() => open("civilization")}>
             <Icon name="sparkle" />
@@ -276,6 +311,14 @@ function Overview({ game }: { game: GameSession }) {
             <Icon name="plus" />새 세계
             <Icon name="arrow" size={16} />
           </button>
+          <details className="advanced-worlds">
+            <summary>고급 메뉴</summary>
+            <button type="button" onClick={() => open("branches")}>
+              <Icon name="branch" />
+              평행세계 관리
+              <Icon name="arrow" size={16} />
+            </button>
+          </details>
         </div>
       </div>
     </>
@@ -313,6 +356,21 @@ function Contents({ game, choose }: { game: GameSession; choose: Choose }) {
                 <p>{CONSEQUENCES[s.kind].hint}</p>
               </div>
             ))}
+            <WorldLinks game={game} />
+            <button
+              type="button"
+              className="try-choice"
+              aria-label="만약 다른 선택을 했다면?"
+              aria-describedby="try-hint"
+              onClick={() => game.fork(decision.resolution.eventId)}
+            >
+              <Butterfly />
+              <span>
+                만약 다른 선택을 했다면?
+                <small id="try-hint">지금 마을은 그대로 두고 같은 사건에서 다시 골라요.</small>
+              </span>
+              <Icon name="arrow" size={17} />
+            </button>
             {!!decision.resolution.scheduled.length && (
               <button type="button" className="subtle" onClick={() => game.open("history")}>
                 연대기에서 나비효과 보기
@@ -398,8 +456,9 @@ function Contents({ game, choose }: { game: GameSession; choose: Choose }) {
           </p>
           <h3>평행세계</h3>
           <p>
-            연대기의 사건에서 ‘평행세계 만들기’를 누르면 원본을 남긴 채 같은 사건을 다시 만나요.
-            평행세계 메뉴에서 두 세계를 비교하고 전환할 수 있어요. 현재 세계에서만 시간이 흘러요.
+            결과 보기에서 ‘만약 다른 선택을 했다면?’을 누르거나 연대기에서 ‘다른 선택 해보기’를 눌러
+            보세요. 원래 마을은 멈추고 새 마을에서 같은 사건을 다시 만나요. 게임 메뉴에서 두 마을을
+            비교하거나 원래 세계로 돌아갈 수 있어요.
           </p>
           <h3>저장 안내</h3>
           <p>

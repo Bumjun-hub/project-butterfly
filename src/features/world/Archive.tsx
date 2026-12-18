@@ -120,7 +120,7 @@ function Entry({
               onClick={() => game.fork(entry.eventId)}
             >
               <Icon name="branch" size={16} />
-              평행세계 만들기
+              다른 선택 해보기
             </button>
           )}
           {outcome && entry.tick < boundary ? (
@@ -191,7 +191,7 @@ export function History({ game }: { game: GameSession }) {
       )}
       {game.others.length > 0 && (
         <button type="button" className="subtle" onClick={() => game.open("branches")}>
-          평행세계 비교 및 전환 <Icon name="arrow" size={15} />
+          두 마을 비교 <Icon name="arrow" size={15} />
         </button>
       )}
       <ol>

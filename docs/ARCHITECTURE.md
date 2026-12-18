@@ -8,7 +8,7 @@
 app/about/page.tsx ──> components/PossibilityAtlas.tsx (정적 SVG)
 app/page.tsx ──> features/world/Game.tsx + Panel.tsx
                   ├── Archive.tsx (연대기, localStorage, JSON 파일)
-                  ├── Worlds.tsx (평행세계 목록, 두 세계 비교와 전환)
+                  ├── Worlds.tsx (평행세계 목록, paintIsland로 그린 두 지도, 선택과 지표 비교, 전환)
                   ├── session.ts (Zustand) ──> engine/index.ts
                   ├── rendering/landscape.ts → diorama.ts → terrain.ts, village.ts, geometry.ts
                   └── rendering/island.ts (Canvas 2D 대체 지도)

@@ -2,7 +2,6 @@
 import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import Image from "next/image";
 import { BookOpenIcon } from "@phosphor-icons/react/dist/ssr/BookOpen";
-import { GitForkIcon } from "@phosphor-icons/react/dist/ssr/GitFork";
 import { FloppyDiskIcon } from "@phosphor-icons/react/dist/ssr/FloppyDisk";
 import { ListIcon } from "@phosphor-icons/react/dist/ssr/List";
 import { SignOutIcon } from "@phosphor-icons/react/dist/ssr/SignOut";
@@ -928,15 +927,6 @@ export function Game() {
           <button type="button" aria-label="연대기" title="연대기" onClick={() => open("history")}>
             <BookOpenIcon />
             <span>연대기</span>
-          </button>
-          <button
-            type="button"
-            aria-label="평행세계"
-            title="평행세계"
-            onClick={() => open("branches")}
-          >
-            <GitForkIcon />
-            <span>평행세계</span>
           </button>
           <button
             type="button"

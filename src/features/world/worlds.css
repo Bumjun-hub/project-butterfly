@@ -244,3 +244,96 @@
     padding-inline: 2px;
   }
 }
+
+.game .try-choice {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  width: 100%;
+  text-align: left;
+  gap: 12px;
+  align-items: center;
+  margin: 18px 0 12px;
+  padding: 16px;
+  border: 1px solid #dcb47785;
+  border-radius: 8px;
+  background: linear-gradient(112deg, #dcb47720, #80cbb112);
+  color: var(--brass);
+  font-weight: 700;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+.game .try-choice small {
+  display: block;
+  font-size: 13px;
+  color: var(--ink);
+  font-weight: 400;
+  margin-top: 4px;
+}
+.game .try-choice:hover {
+  border-color: var(--brass);
+  background-color: #dcb47712;
+}
+.advanced-worlds summary {
+  padding: 14px 0;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 14px;
+}
+.world-links,
+.village-deltas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 14px 0;
+}
+.world-links .subtle {
+  margin: 0;
+}
+.prior-choice,
+.comparison .village-deltas span {
+  display: inline-block;
+  padding: 3px 7px;
+  background: #9cd4c011;
+  border: 1px solid #9cd4c044;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.prior-choice {
+  color: #a1dace;
+  margin-right: 6px;
+}
+.village-view {
+  position: relative;
+  margin: 6px 0 10px;
+}
+.village-view canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.village-view img {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: min(33%, 52px);
+  height: auto;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: #17262a;
+}
+.identities b {
+  display: block;
+  margin: 6px 0;
+  word-break: keep-all;
+}
+@media (max-width: 450px) {
+  .game .try-choice {
+    gap: 8px;
+    padding: 12px;
+    font-size: 15px;
+  }
+  .try-choice svg:first-child {
+    width: 28px;
+  }
+}

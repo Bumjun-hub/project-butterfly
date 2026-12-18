@@ -1,4 +1,7 @@
-import { useMemo, useState } from "react";
+import Image from "next/image";
+import { paintIsland } from "@/rendering/island";
+import { landmarks } from "@/rendering/landmarks";
+import { useEffect, useRef, useMemo, useState } from "react";
 import { type Branch, branches, diff, CONSEQUENCES } from "@/engine";
 import { ImpactResult } from "./Outcome";
 import { CIVILIZATION_AGES } from "@/engine/catalog";
@@ -82,12 +85,84 @@ function Numbers({
   );
 }
 
+function Village({
+  branch,
+  peer,
+  eventId,
+}: {
+  branch: Branch;
+  peer: Branch;
+  eventId: string | undefined;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { world, month } = branch;
+  useEffect(() => {
+    const ctx = canvas.current?.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(0.5, 0, 0, 0.5, 0, 0);
+    paintIsland(ctx, world, month);
+  }, [world, month]);
+  const entry =
+    eventId &&
+    branch.history.find(
+      (item) => item.kind === "choice" && item.decision.resolution.eventId === eventId,
+    );
+  const decision = entry && entry.kind === "choice" ? entry.decision : null;
+  const unique = world.buildings.filter((id) => !peer.world.buildings.includes(id));
+  return (
+    <div>
+      <small>
+        {nameOf(branch.id)} · {world.tick}년 {(month ?? 0) + 1}월
+      </small>
+      <strong>{world.name}</strong>
+      <span>{ageOf(world.age)}</span>
+      <div className="village-view">
+        <canvas
+          ref={canvas}
+          width={500}
+          height={350}
+          role="img"
+          aria-label={`${world.name} 마을 지도`}
+        />
+        {decision && (
+          <Image
+            alt=""
+            src={`/choices/${decision.resolution.definitionId}-${decision.resolution.choiceId}.webp`}
+            width={52}
+            height={52}
+            unoptimized
+          />
+        )}
+      </div>
+      {decision && (
+        <b>
+          {decision.year}년 · {decision.choice}
+        </b>
+      )}
+      {!!unique.length && (
+        <small>이곳에만 있는 건물 · {unique.map((id) => landmarks[id].name).join(", ")}</small>
+      )}
+    </div>
+  );
+}
+
 function Comparison({ game, other }: { game: GameSession; other: Branch }) {
   const [limit, setLimit] = useState(5);
   const { history, stats, resources, traits } = useMemo(() => diff(game, other), [game, other]);
   const left = nameOf(game.id),
     right = nameOf(other.id);
-  const fork = other.forkPoint;
+  const parent = game.forkPoint?.parentId === other.id;
+  const fork = parent ? game.forkPoint : other.forkPoint;
+  const changes = [...resources, ...stats].filter((row) => row.delta !== 0);
+  const first = history[0];
+  const eventId = first?.current.find(
+    (item): item is Extract<typeof item, { kind: "event" }> =>
+      item.kind === "event" &&
+      first.other.some(
+        (peer) =>
+          peer.kind === "event" && peer.eventId === item.eventId && peer.choiceId !== item.choiceId,
+      ),
+  )?.eventId;
   const traitList = (ids: Difference["traits"]["common"]) =>
     ids.map((id) => TRAITS[id].name).join(" · ") || "없음";
   return (
@@ -95,7 +170,7 @@ function Comparison({ game, other }: { game: GameSession; other: Branch }) {
       <div className="comparison-head">
         <div>
           <strong>
-            {left} <span>↔</span> {right}
+            현재 · {left} <span>↔</span> {right}
           </strong>
           <p>
             {fork
@@ -104,22 +179,32 @@ function Comparison({ game, other }: { game: GameSession; other: Branch }) {
           </p>
         </div>
         <button type="button" className="archive-action" onClick={() => game.checkout(other.id)}>
-          {right} 전환 <Icon name="arrow" size={15} />
+          {parent ? "원래 세계로 돌아가기" : `${right} 전환`} <Icon name="arrow" size={15} />
         </button>
       </div>
       <div className="pair identities">
-        {[game, other].map((branch) => (
-          <div key={branch.id}>
-            <small>
-              {nameOf(branch.id)} · {branch.world.tick}년 {(branch.month ?? 0) + 1}월
-            </small>
-            <strong>{branch.world.name}</strong>
-            <span>{ageOf(branch.world.age)}</span>
-          </div>
-        ))}
+        <Village branch={game} peer={other} eventId={eventId} />
+        <Village branch={other} peer={game} eventId={eventId} />
       </div>
       {(game.world.tick !== other.world.tick || game.month !== (other.month ?? 0)) && (
-        <p className="time-gap">진행 연도가 달라요. 각 세계의 마지막 상태를 비교해요.</p>
+        <p className="time-gap">진행 시점이 달라요. 각 세계의 마지막 상태를 비교해요.</p>
+      )}
+      {changes.length ? (
+        <>
+          <h3>{right}와 비교한 현재 마을</h3>
+          <div className="village-deltas">
+            {changes.map((row) => (
+              <span key={row.id}>
+                {row.label}{" "}
+                <b className={row.delta > 0 ? "positive" : "negative"}>
+                  {row.delta.toLocaleString("ko-KR", { signDisplay: "always" })}
+                </b>
+              </span>
+            ))}
+          </div>
+        </>
+      ) : (
+        <p>두 마을의 문명 지표와 자원이 같아요.</p>
       )}
       <h3>갈라진 역사</h3>
       {history.length === 0 ? (
@@ -192,7 +277,7 @@ export function Worlds({ game }: { game: GameSession }) {
     return (
       <>
         <p>
-          연대기에서 사건을 골라 ‘평행세계 만들기’를 눌러 보세요. 원본을 남겨 두고 같은 갈림길에서
+          연대기에서 사건을 골라 ‘다른 선택 해보기’를 눌러 보세요. 원본을 남겨 두고 같은 갈림길에서
           다른 결정을 내릴 수 있어요.
         </p>
         <button className="primary" type="button" onClick={() => game.open("history")}>
@@ -236,7 +321,7 @@ export function Worlds({ game }: { game: GameSession }) {
         </ol>
         <button type="button" className="archive-action" onClick={() => game.open("history")}>
           <Icon name="branch" size={16} />
-          연대기에서 분기
+          다른 선택 해보기
         </button>
       </nav>
       <Comparison key={other.id} game={game} other={other} />

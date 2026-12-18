@@ -43,7 +43,7 @@ test("shows a responsive island, progresses one year, and exposes annual account
   await expect(labels).toHaveText(["인구", "식량", "국가 재정", "영토"]);
   for (const item of await labels.all()) await expect(item).toBeVisible();
   await expect(page.locator(".month-step > button span")).toBeVisible();
-  await expect(page.locator(".tools span")).toHaveText(["연대기", "평행세계", "저장", "메뉴"]);
+  await expect(page.locator(".tools span")).toHaveText(["연대기", "저장", "메뉴"]);
   await expect(page.locator(".tools span").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
