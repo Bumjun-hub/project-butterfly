@@ -160,12 +160,14 @@ function ResidentList({
 function Island({
   game,
   news,
+  flight,
   arrivals,
   phase,
   onPhase,
 }: {
   game: GameSession;
   news: ReturnType<typeof useVillageNews>;
+  flight: View["flight"];
   arrivals: readonly Landmark[];
   phase: Phase;
   onPhase: (value: Phase) => void;
@@ -234,6 +236,7 @@ function Island({
       inspection,
       onTask,
       onReady: ready,
+      ...(flight ? { flight } : {}),
       label,
       zoom,
       angle,
@@ -247,6 +250,7 @@ function Island({
     [
       world.tick,
       ready,
+      flight,
       plan,
       game.month,
       lightMode,
@@ -786,34 +790,46 @@ export function Game() {
   const [store] = useState(() => createSession());
   const game = useStore(store);
   const news = useVillageNews(store);
-  const [feedback, setFeedback] = useState<{ resolution: Resolution; arrivals: Landmark[] } | null>(
-    null,
-  );
-  useEffect(() => {
-    let timer: number | undefined;
-    const unsubscribe = store.subscribe((next, previous) => {
-      if (next.decision === previous.decision && next.mapGeneration === previous.mapGeneration)
-        return;
-      window.clearTimeout(timer);
-      // Only a successful live choice should trigger feedback, never a restored decision.
-      if (
-        previous.panel === "event" &&
-        next.running &&
-        next.decision &&
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        setFeedback({
-          resolution: next.decision.resolution,
-          arrivals: next.world.buildings.filter((id) => !previous.world.buildings.includes(id)),
-        });
-        timer = window.setTimeout(() => setFeedback(null), 1500);
-      } else setFeedback(null);
+  const [recent, setRecent] = useState<{
+    generation: number;
+    resolution: Resolution;
+    arrivals: Landmark[];
+    flight: View["flight"];
+  } | null>(null);
+  const feedback = recent?.generation === game.mapGeneration ? recent : null;
+  function choose(eventId: string, choiceId: string, art: HTMLImageElement | null) {
+    const rect = art?.getBoundingClientRect();
+    game.choose(game.world, eventId, choiceId);
+    const next = store.getState();
+    if (
+      !next.running ||
+      !next.decision ||
+      next.decision === game.decision ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const arrivals = next.world.buildings.filter((id) => !game.world.buildings.includes(id));
+    setRecent({
+      generation: next.mapGeneration,
+      resolution: next.decision.resolution,
+      arrivals,
+      flight:
+        art && rect && arrivals.length
+          ? {
+              src: art.currentSrc || art.src,
+              x: rect.left + rect.width / 2,
+              y: rect.top + rect.height / 2,
+              size: rect.width,
+              arrivals,
+            }
+          : undefined,
     });
-    return () => {
-      unsubscribe();
-      window.clearTimeout(timer);
-    };
-  }, [store]);
+  }
+  useEffect(() => {
+    if (!recent) return;
+    const timer = window.setTimeout(() => setRecent(null), 1500);
+    return () => window.clearTimeout(timer);
+  }, [recent]);
   const { world, running, speed, tick, open, pause, toggle, month } = game;
   useEffect(() => {
     if (!running) return;
@@ -930,13 +946,14 @@ export function Game() {
         <Island
           game={game}
           news={news}
+          flight={feedback?.flight}
           arrivals={feedback?.arrivals ?? []}
           phase={phase}
           onPhase={onPhase}
         />
         <Clock game={game} phase={phase} />
       </div>
-      {game.panel && <Panel key={game.panel} game={game} news={news.log} />}
+      {game.panel && <Panel key={game.panel} game={game} news={news.log} choose={choose} />}
     </main>
   );
 }

@@ -15,6 +15,7 @@ import {
   Vector3,
   WebGLRenderer,
 } from "three";
+import { launchChoice, type ChoiceFlight } from "./choice-flight";
 import { atmosphere } from "./atmosphere";
 import { daylight } from "./daylight";
 import type { Point } from "./geometry";
@@ -233,6 +234,7 @@ export interface View {
   focus: number | Landmark | null;
   label: { readonly current: HTMLDivElement | null };
   onTask: (task: string) => void;
+  flight?: ChoiceFlight;
   onReady?: (generation: number, finished: readonly Landmark[]) => void;
 }
 
@@ -265,6 +267,9 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
   let width = 0,
     height = 0;
   let lastPlan: Landscape | undefined;
+  let launched: ChoiceFlight | undefined;
+  let overview = false;
+  let flight: ReturnType<typeof launchChoice> | undefined;
   let generation = -1,
     month = 0,
     tick = 0,
@@ -333,6 +338,11 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const blend = 1 - Math.exp(-delta / 0.075);
     const move = (value: number, to: number) =>
       snap || Math.abs(to - value) < 0.002 ? to : value + (to - value) * blend;
+    const cancelFlight = reset || reduced || target.blocked;
+    const launching = target.flight && target.flight !== launched;
+    // Keep outer lots on screen until construction ends, without changing player controls.
+    if (launching) overview = true;
+    if (cancelFlight || !model.building || target.dragging) overview = false;
     const inspected = target.inspection;
     const viewpoint = inspected
       ? undefined
@@ -362,34 +372,40 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
         : from + (to - from) * (1 - Math.exp(-delta / 0.18));
     // Keep the wider village in view. Track more closely when zoomed in or on a phone.
     const aspect = width / height;
-    const goal = inspected
+    let goal = inspected
       ? aspect < 1
         ? 3.15
         : 2.35
       : worker
         ? (aspect < 1 ? 3.9 : 3.1) + (target.zoom - 1)
         : target.zoom * (person && aspect < 1 ? 1.34 : 1);
+    if (overview) goal = Math.min(target.zoom, aspect < 1 ? 0.78 : 1);
     zoom = move(zoom, goal);
     const yaw = (angle * Math.PI) / 180;
     const half =
       Math.max(4.28 + Math.sin(yaw) ** 2 * 1.65, (aspect < 1 ? 5.9 : 8.45) / aspect) / zoom;
     const range = Math.min(half, half * aspect);
     const offset = (n: number, limit: number) => n - Math.min(limit, Math.max(-limit, n)) * 0.94;
-    const x = inspected
+    let x = inspected
       ? inspected.x
       : worker
         ? worker.x - Math.sin(yaw) * 0.27
         : person
           ? offset(person.x, range * (aspect < 1 ? 0.44 : 0.9))
           : 0;
-    const z = inspected
+    let z = inspected
       ? inspected.z
       : worker
         ? worker.z - Math.cos(yaw) * 0.27
         : person
           ? 0.3 + offset(person.z - 0.3, range * 0.55)
           : 0.3;
-    const y = inspected ? (aspect < 1 ? -0.32 : 0.55) : person ? person.y + 0.12 : 0.08;
+    let y = inspected ? (aspect < 1 ? -0.32 : 0.55) : person ? person.y + 0.12 : 0.08;
+    if (overview) {
+      x = 0;
+      z = 0.3;
+      y = aspect < 1 ? -0.9 : 0.08;
+    }
     centerX = follow(centerX, x);
     centerZ = follow(centerZ, z);
     centerY = follow(centerY, y);
@@ -427,6 +443,15 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       if (label.dataset.side !== side) label.dataset.side = side;
     }
     renderer.render(model.scene, camera);
+    if (cancelFlight || launching) {
+      flight?.dispose();
+      flight =
+        !cancelFlight && target.flight
+          ? launchChoice(canvas, target.flight, model.buildings)
+          : undefined;
+    }
+    launched = target.flight;
+    if (flight && !flight.draw(delta, camera, width, height)) flight = undefined;
     if (rebuilt && target.plan.village.buildings.length) {
       // Lots still under construction have no triangles in the static village mesh.
       target.onReady?.(
@@ -438,6 +463,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     const activity = moving ? (model.building ? "building" : "walking") : "still";
     if (canvas.dataset.activity !== activity) canvas.dataset.activity = activity;
     if (
+      flight ||
       fading ||
       changing ||
       sky.changing ||
@@ -502,6 +528,8 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       request();
     },
     update(view: View) {
+      if (view.zoom !== target.zoom || view.focus !== target.focus || view.angle !== target.angle)
+        overview = false;
       target = view;
       request();
     },
@@ -509,6 +537,7 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", visibility);
       observer.disconnect();
+      flight?.dispose();
       marker.geometry.dispose();
       chart?.style.removeProperty("--night");
       marker.material.dispose();

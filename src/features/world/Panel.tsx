@@ -90,7 +90,9 @@ export function output(id: Landmark, actual?: number) {
   return `${labels[target]} +${actual ?? amount}`;
 }
 
-function Event({ game }: { game: GameSession }) {
+type Choose = (eventId: string, choiceId: string, art: HTMLImageElement | null) => void;
+
+function Event({ game, choose }: { game: GameSession; choose: Choose }) {
   const event = getPendingEvent(game.world);
   if (!event) return null;
   const built = game.world.buildings;
@@ -116,7 +118,7 @@ function Event({ game }: { game: GameSession }) {
           <button
             type="button"
             key={choice.id}
-            onClick={() => game.choose(game.world, event.eventId, choice.id)}
+            onClick={(e) => choose(event.eventId, choice.id, e.currentTarget.querySelector("img"))}
           >
             <Image
               className="choice-art"
@@ -280,7 +282,7 @@ function Overview({ game }: { game: GameSession }) {
   );
 }
 
-function Contents({ game }: { game: GameSession }) {
+function Contents({ game, choose }: { game: GameSession; choose: Choose }) {
   const { decision, world } = game;
   switch (game.panel) {
     case "menu":
@@ -295,7 +297,7 @@ function Contents({ game }: { game: GameSession }) {
     case "rename":
       return <Configure game={game} />;
     case "event":
-      return <Event game={game} />;
+      return <Event game={game} choose={choose} />;
     case "result":
       return (
         decision && (
@@ -483,7 +485,15 @@ function Contents({ game }: { game: GameSession }) {
   }
 }
 
-export function Panel({ game, news }: { game: GameSession; news: readonly NewsItem[] }) {
+export function Panel({
+  game,
+  news,
+  choose,
+}: {
+  game: GameSession;
+  news: readonly NewsItem[];
+  choose: Choose;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current;
@@ -521,7 +531,7 @@ export function Panel({ game, news }: { game: GameSession; news: readonly NewsIt
         </button>
       </div>
       <h2 id="panel-title">{panel === "event" ? pending?.title : headings[panel]}</h2>
-      {panel === "news" ? <NewsLog items={news} /> : <Contents game={game} />}
+      {panel === "news" ? <NewsLog items={news} /> : <Contents game={game} choose={choose} />}
       {game.error && <p role="alert">{game.error}</p>}
     </dialog>
   );

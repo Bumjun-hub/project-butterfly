@@ -1500,6 +1500,36 @@
   gap: 10px;
   margin-top: 18px;
 }
+.choice-flight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+.choice-flight i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  margin: -4px;
+  background: #fffad3;
+  box-shadow: 0 0 5px 2px #ffb52b;
+}
+.choice-flight img,
+.landing-ring {
+  position: absolute;
+  max-width: none;
+  filter: drop-shadow(0 2px 3px #482606aa) drop-shadow(0 0 8px #ffcd5ecd);
+}
+.landing-ring {
+  width: 90px;
+  height: 50px;
+  border-radius: 50%;
+  border: 3px solid #fff3b7;
+  box-shadow:
+    0 0 10px #ffbc43,
+    inset 0 0 12px #ffe082;
+}
 .choice-art {
   position: absolute;
   width: 80px;

@@ -88,9 +88,19 @@ test("keyboard choice shows actual costs once without delaying playback", async 
   await expect(costs).toHaveText(["−30", "−8"]);
   await expect(costs.first()).toHaveCSS("animation-name", "float-change");
   await expect(page.locator(".decision-mark svg")).toHaveCSS("animation-name", "wing-beat");
-  await page.clock.runFor(1000);
+  const flight = page.locator(".choice-flight");
+  await page.clock.runFor(320);
+  await expect(flight).toHaveAttribute("data-landmark", "school");
+  await expect(flight.locator("img")).toHaveAttribute("src", /harvest-study.webp$/);
+  await expect(page.locator("canvas")).toHaveAttribute("data-activity", "building");
+  const start = await flight.evaluate((node) => node.style.transform);
+  await page.clock.runFor(480);
+  expect(await flight.evaluate((node) => node.style.transform)).not.toBe(start);
+  await expect(flight.locator(".landing-ring")).toBeVisible();
+  await page.clock.runFor(200);
   await expect(page.locator(".calendar b")).toHaveText("2월");
   await page.clock.runFor(500);
+  await expect(flight).toHaveCount(0);
   await expect(costs).toHaveCount(0);
   await page.getByRole("button", { name: "일시정지" }).click();
   await page.getByRole("button", { name: "자동 진행" }).click();
@@ -99,9 +109,20 @@ test("keyboard choice shows actual costs once without delaying playback", async 
   await page.getByRole("button", { name: "일시정지" }).click();
   await page.getByRole("button", { name: "다음 사건" }).click();
   await page.getByRole("button", { name: /농업 연구소/ }).click();
+  await page.clock.runFor(160);
+  await expect(page.locator('.choice-flight[data-landmark="lab"]')).toHaveCount(1);
+  await expect(page.locator('.choice-flight[data-landmark="forest"]')).toHaveCount(1);
   await expect(arrivals).toHaveCount(2);
   await expect(arrivals.first()).toHaveCSS("animation-delay", "0s");
   await expect(arrivals.last()).toHaveCSS("animation-delay", "0.17s");
+  await page.clock.runFor(688);
+  const sites = await flight.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const { x, y } = node.getBoundingClientRect();
+      return x > 0 && x < innerWidth && y > 0 && y < innerHeight;
+    }),
+  );
+  expect(sites).toEqual([true, true]);
   await expect(page.locator(".portrait[data-arrival] img[src$='job-school.webp']")).toHaveCount(0);
 });
 
@@ -144,6 +165,7 @@ test("stops at harvest, applies a decision once and unlocks the academy", async 
   await expect(recap.locator(".decision-mark svg")).toHaveCSS("animation-name", "none");
   await expect(recap).toContainText("국가 재정 -8");
   await page.clock.runFor(500);
+  await expect(page.locator(".choice-flight")).toHaveCount(0);
   await expect(page.locator(".calendar b")).toHaveText("2월");
   await page.screenshot({ path: testInfo.outputPath("choice-recap.png") });
   await recap.click();
