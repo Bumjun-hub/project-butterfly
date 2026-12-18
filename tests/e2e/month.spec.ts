@@ -13,6 +13,7 @@ test("each monthly click changes the date by one month at every speed", async ({
     if (i) await step.click();
     await expect(clock.locator(".calendar strong")).toHaveText(`${Math.floor(i / 12)}년`);
     await expect(clock.locator(".calendar b")).toHaveText(`${(i % 12) + 1}월`);
+    await expect(clock.locator('.year-ring [data-lit="true"]')).toHaveCount((i % 12) + 1);
     await expect(population).toHaveText(i < 12 ? "100" : "102");
   }
   await clock.getByLabel("추가 진행 옵션").click();

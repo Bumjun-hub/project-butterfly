@@ -1,6 +1,7 @@
 import { WORKPLACES, type Landmark } from "@/engine/workplaces";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { EventLandscape } from "./EventLandscape";
 import { CONSEQUENCES, describeCivilization, getPendingEvent } from "@/engine";
 import { CORE_STATS } from "@/engine/catalog";
 import { builtLandmarks, buildingsFor, landmarks } from "@/rendering/landmarks";
@@ -473,6 +474,7 @@ export function Panel({ game }: { game: GameSession }) {
   }, []);
   const { panel, world } = game;
   if (!panel) return null;
+  const pending = panel === "event" ? getPendingEvent(world) : null;
   const year = panel === "result" ? game.decision?.year : world.tick;
   return (
     <dialog
@@ -487,6 +489,7 @@ export function Panel({ game }: { game: GameSession }) {
         game.open(null);
       }}
     >
+      {pending && <EventLandscape event={pending.definitionId} />}
       <div className="panel-head">
         <div className="age">
           <i />
@@ -499,9 +502,7 @@ export function Panel({ game }: { game: GameSession }) {
           <Icon name="close" />
         </button>
       </div>
-      <h2 id="panel-title">
-        {panel === "event" ? getPendingEvent(world)?.title : headings[panel]}
-      </h2>
+      <h2 id="panel-title">{panel === "event" ? pending?.title : headings[panel]}</h2>
       <Contents game={game} />
       {game.error && <p role="alert">{game.error}</p>}
     </dialog>

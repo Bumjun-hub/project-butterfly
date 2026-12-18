@@ -6,7 +6,6 @@ import { GitForkIcon } from "@phosphor-icons/react/dist/ssr/GitFork";
 import { FloppyDiskIcon } from "@phosphor-icons/react/dist/ssr/FloppyDisk";
 import { ListIcon } from "@phosphor-icons/react/dist/ssr/List";
 import { SignOutIcon } from "@phosphor-icons/react/dist/ssr/SignOut";
-import { CompassIcon } from "@phosphor-icons/react/dist/ssr/Compass";
 import { SunIcon } from "@phosphor-icons/react/dist/ssr/Sun";
 import { MoonStarsIcon } from "@phosphor-icons/react/dist/ssr/MoonStars";
 import { SunHorizonIcon } from "@phosphor-icons/react/dist/ssr/SunHorizon";
@@ -37,6 +36,7 @@ import { Panel } from "./Panel";
 import { Outcome } from "./Outcome";
 import "./game.css";
 
+const months = Array.from({ length: 12 }, (_, month) => month);
 const homeAngle = -4;
 type Phase = Exclude<LightMode, "자동">;
 function Island({
@@ -268,15 +268,17 @@ function Island({
                       aria-pressed={focus === o.id}
                       onClick={() => follow(focus === o.id ? null : o.id)}
                     >
-                      <Image
-                        src={`/hud/${o.portrait}.webp`}
-                        width={96}
-                        height={96}
-                        unoptimized
-                        alt=""
-                        draggable={false}
-                      />
-                      {o.name}
+                      <span className="portrait">
+                        <Image
+                          src={`/hud/${o.portrait}.webp`}
+                          width={96}
+                          height={96}
+                          unoptimized
+                          alt=""
+                          draggable={false}
+                        />
+                      </span>
+                      <span className="nameplate">{o.name}</span>
                     </button>
                   ))}
               </fieldset>
@@ -319,7 +321,19 @@ function Island({
         }}
       >
         <summary aria-label="지도 조작" title="지도 회전 및 확대">
-          <CompassIcon aria-hidden="true" style={{ transform: `rotate(${flat ? 0 : angle}deg)` }} />
+          <svg
+            aria-hidden="true"
+            style={{ transform: `rotate(${flat ? 0 : angle}deg)` }}
+            width="100%"
+            height="100%"
+            viewBox="0 0 40 40"
+          >
+            <circle cx="20" cy="20" r="16" fill="none" stroke="#c9ac71" strokeDasharray="1 2.14" />
+            <path d="M4 20 20 16 36 20 20 24Z M20 36 16 20 24 20Z" fill="#fbe4b0" />
+            <path d="M20 3 15 21 20 19 25 21Z" fill="#ff9058" />
+            <path d="M20 3V36L25 21Z" fill="#97481e" />
+            <circle cx="20" cy="20" r="2.5" fill="#ffdd8b" stroke="#352820" />
+          </svg>
         </summary>
         <div className="zoom">
           {!flat && (
@@ -453,6 +467,16 @@ function Clock({ game, phase }: { game: GameSession; phase: Phase }) {
           title="진행 / 정지 (Space)"
           onClick={toggle}
         >
+          <svg aria-hidden="true" className="year-ring" viewBox="0 0 60 60">
+            {months.map((m) => (
+              <path
+                key={m}
+                data-lit={m <= game.month}
+                transform={`rotate(${30 * m + 2} 30 30)`}
+                d="M30 2 A28 28 0 0 1 42.275 4.834"
+              />
+            ))}
+          </svg>
           {running ? (
             <PauseIcon weight="fill" aria-hidden="true" />
           ) : (
@@ -558,7 +582,9 @@ export function Game() {
     <main className="game">
       <header className="game-bar">
         <div className="world-title">
-          <Butterfly />
+          <span className="standard">
+            <Butterfly />
+          </span>
           <div>
             <div className="era">
               {CIVILIZATION_AGES.find((a) => a.id === world.age)?.label}
