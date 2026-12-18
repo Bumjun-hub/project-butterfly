@@ -132,6 +132,7 @@ test("stops at harvest, applies a decision once and unlocks the academy", async 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await newWorld(page);
+  await page.getByRole("button", { name: "움직임 끄기" }).click();
   await page.clock.pauseAt(new Date("2026-01-01T01:00:00Z"));
   await page.getByRole("button", { name: "5배속" }).click();
   await page.getByRole("button", { name: "자동 진행" }).click();
@@ -208,6 +209,7 @@ test("pauses, changes speed, skips an event and supports uninterrupted play", as
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install({ time: new Date("2026-01-01T00:00:00Z") });
   await newWorld(page);
+  await page.getByRole("button", { name: "움직임 끄기" }).click();
   const year = page.locator(".calendar strong");
   const month = page.locator(".calendar b");
   await page.getByRole("button", { name: "다음 사건" }).click();

@@ -217,15 +217,22 @@ function Island({
     inspect(b);
   }
   const [flat, setFlat] = useState(false);
-  const [motion, setMotion] = useState<View["motion"]>("reduced");
+  const [motion, setMotion] = useState<View["motion"]>("normal");
+  // Animate the opening scene without starting the simulation. Once players take
+  // control, pausing playback or leaving observation must still stop the scene.
+  const [startedGeneration, setStartedGeneration] = useState<number | null>(null);
+  useEffect(() => {
+    if (running || watching) setStartedGeneration(mapGeneration);
+  }, [running, watching, mapGeneration]);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
     const sync = () => setMotion(preference.matches ? "reduced" : "normal");
-    sync();
+    if (preference.matches) setMotion("enabled");
     preference.addEventListener("change", sync);
     return () => preference.removeEventListener("change", sync);
   }, []);
-  const showMotion = motion !== "normal" && (watching || running);
+  const preview = startedGeneration !== mapGeneration && world.tick === 0 && game.month === 0;
+  const live = watching || running || preview;
   const renderer = useRef<ReturnType<typeof mountIsland>>(null);
   const current = useMemo<View>(
     () => ({
@@ -242,7 +249,7 @@ function Island({
       zoom,
       angle,
       dragging,
-      live: running || watching,
+      live,
       motion,
       blocked: panel !== null || !!inspection || profileOpen,
       generation: mapGeneration,
@@ -262,8 +269,7 @@ function Island({
       zoom,
       angle,
       dragging,
-      running,
-      watching,
+      live,
       motion,
       panel,
       mapGeneration,
@@ -469,12 +475,20 @@ function Island({
               </button>
             </div>
           )}
-          {showMotion && (
+          {live && (
             <div className="village-motion">
               {motion === "reduced" && "동작 줄이기 적용 중"}
               <button
                 type="button"
-                onClick={() => setMotion(motion === "reduced" ? "enabled" : "reduced")}
+                onClick={() =>
+                  setMotion(
+                    motion !== "reduced"
+                      ? "reduced"
+                      : window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                        ? "enabled"
+                        : "normal",
+                  )
+                }
               >
                 <Icon name={motion === "reduced" ? "play" : "pause"} size={14} />
                 {motion === "reduced" ? "움직임 켜기" : "움직임 끄기"}

@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 test("마을 소식은 직업과 완공을 순서대로 알리고 새 세계에서 초기화된다", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await page.getByRole("button", { name: "움직임 끄기", exact: true }).click();
   const click = (name: string | RegExp) =>
     page.getByRole("button", { name, exact: typeof name === "string" }).click();
   const create = async () => {

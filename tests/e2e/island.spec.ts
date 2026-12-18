@@ -21,6 +21,7 @@ test("inspects a school from the map, pauses time and follows the teacher", asyn
   await page.goto("/");
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-view", "3d", { timeout: 15000 });
+  await click(page, "움직임 끄기");
   const dialog = page.getByRole("dialog");
   if (!narrow) {
     await page.mouse.move(680, 270);
@@ -69,6 +70,7 @@ test("renders a live city, rotates the orthographic view, zooms and resets", asy
 }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await click(page, "움직임 끄기");
   const canvas = page.locator("canvas");
   await expect(canvas).toHaveAttribute("data-view", "3d", { timeout: 15000 });
   const initial = await canvas.screenshot();

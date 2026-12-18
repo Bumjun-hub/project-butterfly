@@ -32,6 +32,7 @@ test("advances one month and follows residents without changing the calendar", a
   // Select the farmer before starting the walk so the same February task is visible on slow GPUs.
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await page.getByRole("button", { name: "움직임 끄기", exact: true }).click();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const month = page.locator(".calendar b");
   await expect(page.locator("canvas")).toHaveAttribute("data-view", "3d", { timeout: 15000 });

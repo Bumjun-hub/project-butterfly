@@ -10,6 +10,7 @@ test("shows snow and rain in the same wet year and freezes village effects", asy
   page.on("pageerror", (error) => errors.push(error.message));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await page.getByRole("button", { name: "움직임 끄기", exact: true }).click();
   const map = page.locator("canvas");
   const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
   await expect(map).toHaveAttribute("data-view", "3d", { timeout: 15000 });

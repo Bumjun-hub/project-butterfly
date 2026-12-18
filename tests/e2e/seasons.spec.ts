@@ -5,6 +5,7 @@ test("shows the seasons and lets players choose lighting without advancing time"
 }, info) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
+  await page.getByRole("button", { name: "움직임 끄기", exact: true }).click();
   const map = page.locator("canvas");
   await expect(map).toHaveAttribute("data-view", "3d", { timeout: 15000 });
   const light = page.getByRole("button", { name: /시간대 변경/ });
