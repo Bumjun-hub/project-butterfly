@@ -8,11 +8,13 @@ import { builtLandmarks, buildingsFor, landmarks } from "@/rendering/landmarks";
 import { Changes, label, Outcome } from "./Outcome";
 import { Icon } from "./Icon";
 import { History, Storage } from "./Archive";
+import { NewsLog, type NewsItem } from "./VillageNews";
 import { Worlds } from "./Worlds";
 import type { GameSession } from "./session";
 
 const headings = {
   menu: "게임 메뉴",
+  news: "마을 소식",
   branches: "평행세계",
   history: "문명 연대기",
   storage: "저장 및 불러오기",
@@ -248,6 +250,11 @@ function Overview({ game }: { game: GameSession }) {
             연간 결산
             <Icon name="arrow" size={16} />
           </button>
+          <button type="button" onClick={() => open("news")}>
+            <Icon name="bell" />
+            마을 소식
+            <Icon name="arrow" size={16} />
+          </button>
           <button type="button" onClick={() => open("guide")}>
             <Icon name="guide" />
             플레이 도움말
@@ -466,7 +473,7 @@ function Contents({ game }: { game: GameSession }) {
   }
 }
 
-export function Panel({ game }: { game: GameSession }) {
+export function Panel({ game, news }: { game: GameSession; news: readonly NewsItem[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const node = dialog.current;
@@ -504,7 +511,7 @@ export function Panel({ game }: { game: GameSession }) {
         </button>
       </div>
       <h2 id="panel-title">{panel === "event" ? pending?.title : headings[panel]}</h2>
-      <Contents game={game} />
+      {panel === "news" ? <NewsLog items={news} /> : <Contents game={game} />}
       {game.error && <p role="alert">{game.error}</p>}
     </dialog>
   );

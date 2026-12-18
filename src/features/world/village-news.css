@@ -1,0 +1,125 @@
+.news-region {
+  position: absolute;
+  left: var(--edge);
+  top: clamp(84px, 7vw, 144px);
+  z-index: 2;
+  max-width: min(340px, 45vw);
+}
+.news-toast {
+  display: flex;
+  align-items: center;
+  background: linear-gradient(108deg, #204243, #09262bfd 65%);
+  border: 1px solid #c9aa6d;
+  border-radius: 6px;
+  box-shadow:
+    0 4px 16px #021d2280,
+    inset 3px 0 #f7cf7b;
+}
+.game .read-news {
+  min-width: 0;
+  text-align: left;
+  padding: 7px 12px;
+  justify-content: flex-start;
+  flex: 1;
+}
+.game .skip-news {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  color: var(--muted);
+  border-left: 1px solid var(--rule);
+}
+.news-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #08262b;
+  color: var(--brass);
+  border: 1px solid var(--rim);
+  overflow: hidden;
+}
+.news-badge img,
+.news-badge svg {
+  max-width: 100%;
+  height: auto;
+}
+.read-news > span:last-child {
+  min-width: 0;
+}
+.news-toast small,
+.news-log small {
+  display: block;
+  color: var(--brass);
+  font-size: 12px;
+  font-weight: 600;
+}
+.news-toast strong,
+.news-log strong {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+}
+.news-toast strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.news-region:has(.news-toast) ~ .building-hint {
+  margin-top: 62px;
+}
+.news-log {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.news-log li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .news-toast {
+    animation: news-in 260ms ease-out;
+  }
+  @keyframes news-in {
+    from {
+      transform: translateX(-14px);
+      opacity: 0;
+    }
+  }
+}
+@media (max-width: 660px), (max-width: 800px) and (orientation: portrait) {
+  .news-region {
+    top: 112px;
+    max-width: calc(100vw - 146px);
+  }
+  .news-toast .news-badge {
+    width: 28px;
+  }
+  .game .read-news {
+    padding: 3px 6px;
+    gap: 5px;
+  }
+  .news-toast small {
+    font-size: 11px;
+  }
+  .news-toast strong {
+    font-size: 13px;
+  }
+  .game .skip-news {
+    width: 34px;
+    height: 36px;
+  }
+  @media (min-width: 386px) {
+    .chart:has(.village-motion) .news-region {
+      top: 156px;
+      max-width: calc(100vw - 32px);
+    }
+  }
+}

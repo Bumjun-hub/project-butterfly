@@ -197,3 +197,37 @@ test("retains a playable 2D map if WebGL is unavailable", async ({ page }) => {
   await click(page, "1년 진행");
   await expect(canvas).toHaveAccessibleName(/102명 · 2D/);
 });
+
+test("시대 발전은 연도 전환 때만 알리고 같은 세계를 다시 불러오면 비운다", async ({ page }) => {
+  const { getState } = createSession();
+  const game = getState();
+  game.configure("해오름", "42");
+  game.setStop(false);
+  game.toggle();
+  let before = getState();
+  for (let i = 0; i < 1200 && getState().world.age === "settlement"; i++) {
+    before = getState();
+    game.tick(before.world, before.month);
+  }
+  expect(getState().world.age).toBe("agricultural");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await load(page, encodeSave(before));
+  const toast = page.locator(".news-toast");
+  await expect(toast).toHaveCount(0);
+  await click(page, "1개월 진행");
+  if (before.world.pendingEvent) {
+    await click(page, "개입하지 않고 1개월 진행");
+  }
+  if (getState().world.pendingEvent) {
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(toast).toHaveCount(0);
+    await page.keyboard.press("Escape");
+  }
+  await expect(toast).toContainText("농경 시대");
+  await load(page, encodeSave(getState()));
+  await expect(toast).toHaveCount(0);
+  await click(page, "게임 메뉴");
+  await click(page, "마을 소식");
+  await expect(page.locator(".news-log")).toHaveCount(0);
+});

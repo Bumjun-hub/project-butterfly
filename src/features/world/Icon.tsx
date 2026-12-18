@@ -1,4 +1,5 @@
 const marks = {
+  bell: "M4 17h16l-2-4V9a6 6 0 0 0-12 0v4zM10 20a2 2 0 0 0 4 0M12 1v2",
   house: "M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7",
   rotateLeft: "M3 4v6h6M3 10a9 9 0 1 1 2 8",
   rotateRight: "M21 4v6h-6M21 10a9 9 0 1 0-2 8",

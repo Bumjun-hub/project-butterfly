@@ -35,9 +35,11 @@ import { createSession, type GameSession, SPEEDS } from "./session";
 import type { Building } from "@/rendering/village";
 import { ResidentCard, residentProfile } from "./ResidentCard";
 import { BuildingCard } from "./BuildingCard";
+import { NewsToast, useVillageNews } from "./VillageNews";
 import { Panel } from "./Panel";
 import { Outcome } from "./Outcome";
 import "./game.css";
+import "./village-news.css";
 
 const months = Array.from({ length: 12 }, (_, month) => month);
 const homeAngle = -4;
@@ -157,16 +159,19 @@ function ResidentList({
 
 function Island({
   game,
+  news,
   arrivals,
   phase,
   onPhase,
 }: {
   game: GameSession;
+  news: ReturnType<typeof useVillageNews>;
   arrivals: readonly Landmark[];
   phase: Phase;
   onPhase: (value: Phase) => void;
 }) {
   const { world, running, panel, mapGeneration } = game;
+  const { ready } = news;
   const [returnZoom, saveZoom] = useState<number | null>(null);
   const watching = returnZoom !== null;
   const [selected, select] = useState<View["focus"]>(null);
@@ -228,6 +233,7 @@ function Island({
       focus,
       inspection,
       onTask,
+      onReady: ready,
       label,
       zoom,
       angle,
@@ -240,6 +246,7 @@ function Island({
     }),
     [
       world.tick,
+      ready,
       plan,
       game.month,
       lightMode,
@@ -293,11 +300,12 @@ function Island({
   }, [flat, onPhase]);
   useEffect(() => {
     if (!flat) return;
+    ready(mapGeneration, world.buildings);
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
     ctx.setTransform(2, 0, 0, 2, 0, 0);
     paintIsland(ctx, world, game.month);
-  }, [world, flat, game.month]);
+  }, [world, flat, game.month, ready, mapGeneration]);
   function follow(id: View["focus"]) {
     if (!watching) saveZoom(zoom);
     select(id);
@@ -470,6 +478,11 @@ function Island({
           )}
         </>
       )}
+      <NewsToast
+        item={panel || inspection || profileOpen ? undefined : news.current}
+        dismiss={news.dismiss}
+        open={game.open}
+      />
       {hovered && !panel && <span className="building-hint">{hovered}</span>}
       {profileOpen && resident && (
         <ResidentCard
@@ -772,6 +785,7 @@ export function Game() {
   const [phase, onPhase] = useState<Phase>("낮");
   const [store] = useState(() => createSession());
   const game = useStore(store);
+  const news = useVillageNews(store);
   const [feedback, setFeedback] = useState<{ resolution: Resolution; arrivals: Landmark[] } | null>(
     null,
   );
@@ -913,10 +927,16 @@ export function Game() {
         </div>
       </header>
       <div className={`seascape ${world.weather}`}>
-        <Island game={game} arrivals={feedback?.arrivals ?? []} phase={phase} onPhase={onPhase} />
+        <Island
+          game={game}
+          news={news}
+          arrivals={feedback?.arrivals ?? []}
+          phase={phase}
+          onPhase={onPhase}
+        />
         <Clock game={game} phase={phase} />
       </div>
-      {game.panel && <Panel key={game.panel} game={game} />}
+      {game.panel && <Panel key={game.panel} game={game} news={news.log} />}
     </main>
   );
 }

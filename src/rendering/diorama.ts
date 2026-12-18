@@ -233,6 +233,7 @@ export interface View {
   focus: number | Landmark | null;
   label: { readonly current: HTMLDivElement | null };
   onTask: (task: string) => void;
+  onReady?: (generation: number, finished: readonly Landmark[]) => void;
 }
 
 export function mountIsland(canvas: HTMLCanvasElement, first: View) {
@@ -290,10 +291,11 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     month = target.month;
     generation = target.generation;
     tick = target.tick;
+    let rebuilt = false;
     if (reset || (freeze && model.building) || target.plan !== lastPlan) {
       const canopyChanged = lastPlan?.canopy !== target.plan.canopy;
-      if (model.sync(target.plan, !reset && !reduced) || canopyChanged)
-        renderer.shadowMap.needsUpdate = true;
+      rebuilt = model.sync(target.plan, !reset && !reduced);
+      if (rebuilt || canopyChanged) renderer.shadowMap.needsUpdate = true;
       lastPlan = target.plan;
     }
     const snap = target.dragging || target.motion !== "normal";
@@ -323,8 +325,10 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
     if (resolution.sample(elapsed, moving)) sizeBuffer();
     if (moving) {
       burst = Math.max(0, burst - delta);
-      if (model.animate(delta, { phase: sky.routinePhase, weather }))
+      if (model.animate(delta, { phase: sky.routinePhase, weather })) {
+        rebuilt = true;
         renderer.shadowMap.needsUpdate = true;
+      }
     } else model.updateCrew({ phase: sky.routinePhase, weather });
     const blend = 1 - Math.exp(-delta / 0.075);
     const move = (value: number, to: number) =>
@@ -423,6 +427,13 @@ export function mountIsland(canvas: HTMLCanvasElement, first: View) {
       if (label.dataset.side !== side) label.dataset.side = side;
     }
     renderer.render(model.scene, camera);
+    if (rebuilt && target.plan.village.buildings.length) {
+      // Lots still under construction have no triangles in the static village mesh.
+      target.onReady?.(
+        generation,
+        model.buildings.flatMap((b) => (b.landmark && b.end > b.start ? [b.landmark] : [])),
+      );
+    }
     if (canvas.dataset.view !== "3d") canvas.dataset.view = "3d";
     const activity = moving ? (model.building ? "building" : "walking") : "still";
     if (canvas.dataset.activity !== activity) canvas.dataset.activity = activity;
