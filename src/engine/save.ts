@@ -191,10 +191,23 @@ function upgradeBuildings(raw: unknown, generated: WorldState) {
     return false;
   Object.assign(raw, {
     schemaVersion: SCHEMA_VERSION,
-    rulesVersion: RULES_VERSION,
+    rulesVersion: 6,
     buildings: generated.buildings,
     ...(generated.legacyThrough ? { legacyThrough: generated.legacyThrough } : {}),
   });
+  return true;
+}
+
+function upgradeEventTiming(raw: unknown, generated: WorldState) {
+  if (
+    !object(raw) ||
+    raw.schemaVersion !== SCHEMA_VERSION ||
+    raw.rulesVersion !== 6 ||
+    "legacyEventsThrough" in raw
+  )
+    return false;
+  raw.rulesVersion = RULES_VERSION;
+  if (generated.tick) raw.legacyEventsThrough = generated.tick;
   return true;
 }
 
@@ -231,8 +244,10 @@ function replay(
     return bad;
   if (!object(data.world)) return bad;
   const upgrading = data.world.schemaVersion === 4 && data.world.rulesVersion === 5;
+  const oldTiming =
+    upgrading || (data.world.schemaVersion === SCHEMA_VERSION && data.world.rulesVersion === 6);
   if (
-    !upgrading &&
+    !oldTiming &&
     (data.world.schemaVersion !== SCHEMA_VERSION || data.world.rulesVersion !== RULES_VERSION)
   )
     return { ok: false, error: unsupported };
@@ -260,10 +275,20 @@ function replay(
     legacyThrough > tick
   )
     return bad;
+  const timingThrough = oldTiming ? tick : (data.world.legacyEventsThrough ?? 0);
+  if (
+    typeof timingThrough !== "number" ||
+    !Number.isSafeInteger(timingThrough) ||
+    timingThrough < legacyThrough ||
+    timingThrough > tick
+  )
+    return bad;
   const origin = beginning(seed);
   const history = [...origin.history];
   if (!equal(data.history[0], history[0])) return bad;
-  let current: Present = origin;
+  let current: Present = timingThrough
+    ? { ...origin, world: { ...origin.world, legacyEventsThrough: timingThrough } }
+    : origin;
   let modernDecisionSeen = false;
   // Replay renames, decisions and explicit skips. An automatic expiry belongs to ADVANCE.
   for (let i = 0; i < revision; i++) {
@@ -312,11 +337,12 @@ function replay(
     for (const entry of next.entries) {
       const raw: unknown = data.history[history.length];
       if (
-        upgrading &&
+        oldTiming &&
         entry.kind === "event" &&
         (!object(raw) ||
           !object(raw.snapshot) ||
-          !upgradeBuildings(raw.snapshot.world, entry.snapshot.world))
+          (upgrading && !upgradeBuildings(raw.snapshot.world, entry.snapshot.world)) ||
+          !upgradeEventTiming(raw.snapshot.world, entry.snapshot.world))
       )
         return bad;
       if (!equal(raw, entry)) return bad;
@@ -325,6 +351,7 @@ function replay(
     current = next;
   }
   if (upgrading && !upgradeBuildings(data.world, current.world)) return bad;
+  if (oldTiming && !upgradeEventTiming(data.world, current.world)) return bad;
   const timeline = {
     world: current.world,
     ...(month ? { month } : {}),

@@ -92,6 +92,8 @@ function validState(world: WorldState): boolean {
       (Number.isSafeInteger(world.legacyThrough) &&
         world.legacyThrough > 0 &&
         world.legacyThrough <= world.tick)) &&
+    (world.legacyEventsThrough === undefined ||
+      (Number.isSafeInteger(world.legacyEventsThrough) && world.legacyEventsThrough > 0)) &&
     validCivilization(world) &&
     validConsequences(world) &&
     validEvents(world)
@@ -165,6 +167,10 @@ export function executeCommand(world: WorldState, command: WorldCommand): Comman
           const prior = year.beforeDraw;
           const beforeEvent = {
             ...prior,
+            // A rewind starts the new schedule immediately after this historical draw.
+            ...(prior.legacyEventsThrough
+              ? { legacyEventsThrough: Math.min(prior.tick, prior.legacyEventsThrough) }
+              : {}),
             consequences: prior.consequences.map((item) => ({ ...item })),
             stats: { ...prior.stats },
             resources: { ...prior.resources },

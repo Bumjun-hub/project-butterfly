@@ -107,6 +107,34 @@ describe("chronicle and event snapshots", () => {
 });
 
 describe("versioned save replay", () => {
+  it("preserves v6 gaps and uses the new timing after a rewind", () => {
+    const session = createSession();
+    session.setState((state) => ({ world: { ...state.world, legacyEventsThrough: 10 } }));
+    runYears(session, 10);
+    const old = JSON.stringify(JSON.parse(encodeSave(session.getState())), (key, value: unknown) =>
+      key === "legacyEventsThrough" ? undefined : key === "rulesVersion" ? 6 : value,
+    );
+    const result = decodeSave(old);
+    if (!result.ok) throw Error(result.error);
+    const { timeline } = result;
+    expect(timeline.world.pendingEvent).toBeNull();
+    expect(timeline.world.legacyEventsThrough).toBe(10);
+    const text = encodeSave(timeline);
+    expect(decodeSave(text)).toEqual(result);
+    expect(
+      decodeSave(text.replace('"legacyEventsThrough":10', '"legacyEventsThrough":11')).ok,
+    ).toBe(false);
+    const event = timeline.history.find((e) => e.kind === "event");
+    if (event?.kind !== "event") throw Error("missing event");
+    const restored = rewind(timeline.history, event.eventId);
+    if (!restored) throw Error("failed rewind");
+    expect(restored.world.legacyEventsThrough).toBe(6);
+    session.setState(restored);
+    runYears(session, 4);
+    expect(session.getState().world.pendingEvent).not.toBeNull();
+    expect(decodeSave(encodeSave(session.getState())).ok).toBe(true);
+  });
+
   it("round trips the initial world and accepts reordered object keys", () => {
     const timeline = beginning(0xffffffff);
     const text = JSON.stringify(

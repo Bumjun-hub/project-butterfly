@@ -44,7 +44,7 @@ tests/e2e  ──> 실제 Next 서버 / Chromium
 
 연초의 `modifiers`를 자원과 스탯 계산에 함께 전달한다. 연말에는 `refreshEffects`가 기간 만료와 조건 변화를 처리한 뒤 사건을 평가한다. 미리보기와 선택 모두 복합 행동 성공 후 `afterChoice`에서 새 특성과 효과를 계산한다.
 
-`executeCommand`는 진행 시 마지막 해의 `AnnualBalance`와 진행 구간 전체의 `impacts`, 선택 시 `Resolution`을 반환한다. 세계에 결산과 선택 이력을 누적하지 않는다. 규칙은 버전 6, 세계 구조는 버전 5, 명령은 버전 1이다. [연간 결산](adr/0003-annual-settlement.md), [사건 처리](adr/0004-year-end-events.md), [효과 처리](adr/0005-civilization-effects.md), [수식](GAME_RULES.md)을 참고한다.
+`executeCommand`는 진행 시 마지막 해의 `AnnualBalance`와 진행 구간 전체의 `impacts`, 선택 시 `Resolution`을 반환한다. 세계에 결산과 선택 이력을 누적하지 않는다. 규칙은 버전 7, 세계 구조는 버전 5, 명령은 버전 1이다. [연간 결산](adr/0003-annual-settlement.md), [사건 처리](adr/0004-year-end-events.md), [효과 처리](adr/0005-civilization-effects.md), [수식](GAME_RULES.md)을 참고한다.
 
 `WorldState.consequences`는 예약과 후속 사건 후보를 담는다. `settleConsequences`가 스탯 갱신 후, 효과 갱신과 승급 전에 실행된다. `record`가 원인 ID와 결과를 남기고 `causeGraph`가 현재 세계의 기록으로 연결을 계산한다. 분기 비교는 지연 효과 결과와 사건의 원인도 비교한다. 규칙 4의 저장은 이전 결정만 표시해 소급 예약을 막고 전체 기록을 재현한다. [설계 근거](adr/0010-delayed-consequences.md)를 참고한다.
 
@@ -95,6 +95,8 @@ UI / 화면별 Zustand
 같은 상태에서 중간 개입 없이 100틱을 한 번에 실행하거나 10틱씩 열 번 실행해도 같은 결과가 나온다. 선택을 포함할 때는 선택 연도와 명령 순서도 같아야 한다. [기본 난수 규칙](adr/0002-deterministic-ticks.md)에 [사건 전용 난수열](adr/0004-year-end-events.md)을 추가했다.
 
 ## 연대기와 저장
+
+이전 규칙의 저장은 각 세계의 마지막 연도까지 기존 확률로 재현한다. 사건 스냅샷의 `legacyEventsThrough`는 그 사건 연도까지만 유지해 복원 후 다음 해부터 [새 추첨 규칙](adr/0012-event-timing.md)을 적용한다.
 
 `Timeline`은 현재 세계, 마지막 연간 결산과 선택 결과, 역사 목록을 보관한다. 기록마다 tick과 명령 순번을 붙인다. 브라우저의 한 해 진행과 다음 사건 탐색은 모두 `record`를 통과한다. 터미널의 일괄 명령은 전체 연대기를 만들지 않는다.
 

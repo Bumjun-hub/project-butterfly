@@ -6,7 +6,8 @@ import { draw, isUint32 } from "./random";
 import type { WorldState } from "./world";
 import { afterOffer, causeFor, planConsequences, type Consequence } from "./consequences";
 
-const EVENT_CHANCE = 0.25;
+import { EVENT_TIMING } from "./rules";
+
 const ordered = [...EVENTS].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
 interface CivilizationChanges {
@@ -91,7 +92,16 @@ export function scheduleEvent(
   const { value, state } = draw(world.eventRngState);
   const lastEventTicks = { ...world.lastEventTicks };
   const none = { eventRngState: state, pendingEvent: null, lastEventTicks };
-  if (value >= EVENT_CHANCE || !world.resources.population) return none;
+  if (!world.resources.population) return none;
+  const { base, afterYears, bonus } = EVENT_TIMING;
+  // Keep the original weighted picks. Only previously empty draws can add an offer.
+  let fraction = value / base;
+  if (value >= base) {
+    if (value < 1 - bonus || world.tick <= (world.legacyEventsThrough ?? 0)) return none;
+    const last = Math.max(0, ...Object.values(lastEventTicks));
+    if (world.tick - last < afterYears) return none;
+    fraction = (value - (1 - bonus)) / bonus;
+  }
   const candidates = ordered.filter((event) => {
     const last = lastEventTicks[event.id];
     return (last === undefined || world.tick - last >= event.cooldown) && eligible(world, event);
@@ -99,7 +109,7 @@ export function scheduleEvent(
   if (!candidates.length) return none;
   const priority = Math.max(...candidates.map((event) => event.priority));
   const pool = candidates.filter((event) => event.priority === priority);
-  let cursor = (value / EVENT_CHANCE) * pool.reduce((sum, event) => sum + event.weight, 0);
+  let cursor = fraction * pool.reduce((sum, event) => sum + event.weight, 0);
   for (const event of pool) {
     cursor -= event.weight;
     if (cursor < 0) {

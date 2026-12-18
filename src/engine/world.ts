@@ -6,7 +6,7 @@ import type { Civilization } from "./civilization";
 import type { Consequence } from "./consequences";
 
 export const SCHEMA_VERSION = 5;
-export const RULES_VERSION = 6;
+export const RULES_VERSION = 7;
 
 export interface WorldState extends Civilization {
   readonly schemaVersion: typeof SCHEMA_VERSION;
@@ -17,6 +17,7 @@ export interface WorldState extends Civilization {
   readonly pendingEvent: EventId | null;
   readonly buildings: readonly Landmark[];
   readonly legacyThrough?: number;
+  readonly legacyEventsThrough?: number;
   readonly consequences: readonly Consequence[];
   readonly lastEventTicks: Readonly<Partial<Record<EventId, number>>>;
   readonly tick: number;

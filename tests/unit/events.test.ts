@@ -50,6 +50,24 @@ describe("annual event scheduling", () => {
     expect(start.lastEventTicks).toEqual({});
   });
 
+  it("adds a chance only after three quiet years without changing the RNG stream", () => {
+    // State 4 draws 0.9236, in the extra band.
+    const ready = {
+      ...advance(createWorld(0), 2),
+      pendingEvent: null,
+      eventRngState: 4,
+      tick: 12,
+      revision: 12,
+    };
+    const early = scheduleEvent({ ...ready, lastEventTicks: { market: 9 } });
+    const late = scheduleEvent({ ...ready, lastEventTicks: { market: 8 } });
+    expect(early.pendingEvent).toBeNull();
+    expect(late.pendingEvent).toBe("harvest");
+    expect(late.eventRngState).toBe(early.eventRngState);
+    expect(scheduleEvent({ ...ready, legacyEventsThrough: 12 }).pendingEvent).toBeNull();
+    expect(scheduleEvent({ ...ready, legacyEventsThrough: 11 }).pendingEvent).toBe("harvest");
+  });
+
   it("filters by threshold, priority, weighted ID order and exact cooldown boundary", () => {
     const world = advance(createWorld(0), 2);
     const ready = {

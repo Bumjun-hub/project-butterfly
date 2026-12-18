@@ -2,6 +2,8 @@ import type { CivilizationAgeId } from "./catalog";
 import type { WorldState } from "./world";
 
 // Each tick covers one year. Percentages use whole points, quantities use whole units.
+export const EVENT_TIMING = { base: 0.25, afterYears: 4, bonus: 0.1 } as const;
+
 export const LIMITS = {
   territory: 1_000_000,
   population: 1_000_000_000,

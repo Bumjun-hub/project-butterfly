@@ -34,7 +34,7 @@ if (!result.ok) throw new Error(result.error);
 
 `beginning(seed)`로 시작해 `record(current, intent)`가 반환한 세계, 결산, 마지막 결정과 새 기록을 보관하세요. `ADVANCE`는 한 해씩 처리합니다. `rewind(history, eventId)`는 해당 사건을 다시 제시하는 별도 상태를 반환합니다. `encodeSave(timeline)`은 저장 문자열을 생성하고 한도를 넘으면 `RangeError`를 던집니다. `decodeSave(text)`가 성공할 때만 반환된 `timeline`을 사용하세요. 파일 읽기와 저장 공간 관리는 브라우저가 담당합니다.
 
-규칙 버전 6의 1틱은 1년입니다. `ADVANCE` 결과의 `lastYear`는 마지막 한 해의 결산입니다. 연초 시대와 수용력, 수확·부패·소비·부족·초과분, 출생·사망, 세입·지출·미지급·금고 초과분을 담습니다. 건물이 있으면 `lastYear.work`에 건물별 근무 상태와 기여량이 담깁니다. `workplaces.ts`에서 건물과 선택의 관계, 인력 배치, 효과를 관리합니다. 이름 변경과 선택은 시간을 진행하지 않아 `lastYear`가 `null`입니다. `step`은 세계만 반환합니다. 해마다 결산이 필요하면 `ADVANCE`를 1틱씩 호출하세요.
+규칙 버전 7의 1틱은 1년입니다. `ADVANCE` 결과의 `lastYear`는 마지막 한 해의 결산입니다. 연초 시대와 수용력, 수확·부패·소비·부족·초과분, 출생·사망, 세입·지출·미지급·금고 초과분을 담습니다. 건물이 있으면 `lastYear.work`에 건물별 근무 상태와 기여량이 담깁니다. `workplaces.ts`에서 건물과 선택의 관계, 인력 배치, 효과를 관리합니다. 이름 변경과 선택은 시간을 진행하지 않아 `lastYear`가 `null`입니다. `step`은 세계만 반환합니다. 해마다 결산이 필요하면 `ADVANCE`를 1틱씩 호출하세요.
 
 선택 전후의 `scheduled`에서 지연 효과의 원인 ID와 판정 연도를 확인하세요. `ADVANCE`의 `impacts`는 요청한 모든 해의 지연 효과 결과입니다. `getPendingEvent(world)?.cause`로 후속 사건의 원인을 얻고 `causePath(causeGraph(history), cause.id)`로 현재 세계의 첫 결정부터 추적할 수 있습니다.
 
