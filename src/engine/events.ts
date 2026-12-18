@@ -130,6 +130,7 @@ export function getPendingEvent(world: WorldState) {
       scheduled,
       id: choice.id,
       title: choice.title,
+      prompt: choice.prompt,
       risk: choice.risk,
       civilization: difference(world, civilization),
       effects: Object.entries(result.changes).map(([target, delta]) => ({

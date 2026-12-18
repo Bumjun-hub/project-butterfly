@@ -76,7 +76,7 @@ function Configure({ game }: { game: GameSession }) {
 export function output(id: Landmark, actual?: number) {
   const { target, amount } = WORKPLACES[id];
   if (target === "preserved")
-    return actual === undefined ? `부패 최대 ${amount} 방지` : `부패 ${actual} 방지`;
+    return actual === undefined ? `식량 손실 최대 ${amount} 감소` : `식량 손실 ${actual} 감소`;
   const labels = {
     harvest: "수확",
     revenue: "세입",
@@ -95,12 +95,11 @@ function Event({ game }: { game: GameSession }) {
   const built = game.world.buildings;
   const preview = (choice: string) => {
     const additions = buildingsFor(event.definitionId, choice).filter((id) => !built.includes(id));
-    return additions.length ? (
-      <span className="echo">
-        새 건물 ·{" "}
-        {additions.map((id) => `${landmarks[id].name} (맑은 해 ${output(id)})`).join(" · ")}
+    return additions.map((id) => (
+      <span className="echo" key={id}>
+        {landmarks[id].name} 건설 · 맑은 해에 {output(id)}
       </span>
-    ) : null;
+    ));
   };
   return (
     <>
@@ -119,7 +118,7 @@ function Event({ game }: { game: GameSession }) {
             onClick={() => game.choose(game.world, event.eventId, choice.id)}
           >
             <span className="choice-summary">
-              <strong>{choice.title}</strong>
+              <strong>{choice.prompt}</strong>
               <span className="deltas">
                 {choice.effects.map((effect) => (
                   <span
@@ -130,8 +129,8 @@ function Event({ game }: { game: GameSession }) {
                     {effect.cost !== undefined
                       ? `−${effect.cost}`
                       : effect.direction === "increase"
-                        ? "↑"
-                        : "↓"}
+                        ? "증가"
+                        : "감소"}
                   </span>
                 ))}
               </span>
@@ -140,7 +139,7 @@ function Event({ game }: { game: GameSession }) {
             <Changes value={choice.civilization} />
             {choice.scheduled.map((s) => (
               <span className="echo" key={s.id}>
-                {s.dueTick}년 판정 · {CONSEQUENCES[s.kind].title}
+                {s.dueTick}년에 {CONSEQUENCES[s.kind].hint}
               </span>
             ))}
             <span className="risk">

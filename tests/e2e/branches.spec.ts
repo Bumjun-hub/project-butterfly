@@ -20,7 +20,7 @@ test("keeps the original decision, compares outcomes and switches after reloadin
   await page.getByLabel("세계 시드").fill("0");
   await button(page, "세계 생성").click();
   await button(page, "다음 사건").click();
-  await page.getByRole("button", { name: /판매 대금/ }).click();
+  await page.getByRole("button", { name: /곡식을 팔아 새 농법 연구하기/ }).click();
   await button(page, "일시정지").click();
   const original = await page.locator(".treasury strong").innerText();
   await button(page, "연대기").click();
@@ -28,7 +28,7 @@ test("keeps the original decision, compares outcomes and switches after reloadin
   await button(page, "평행세계 만들기").click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toHaveAccessibleName("창고를 채운 곡식");
-  await page.getByRole("button", { name: /주민에게 곡식을/ }).click();
+  await page.getByRole("button", { name: /주민에게 곡식 나눠 주기/ }).click();
   await button(page, "일시정지").click();
   await expect(page.locator(".treasury strong")).not.toHaveText(original);
   await button(page, "세계 이름 변경").click();
@@ -79,7 +79,7 @@ test("exports a family, preserves its fork points and lets the player pick a sib
   await page.getByLabel("세계 시드").fill("0");
   await button(page, "세계 생성").click();
   await button(page, "다음 사건").click();
-  await page.getByRole("button", { name: /판매 대금/ }).click();
+  await page.getByRole("button", { name: /곡식을 팔아 새 농법 연구하기/ }).click();
   await button(page, "일시정지").click();
   await button(page, "다음 사건").click();
   await page.keyboard.press("Escape");
@@ -92,7 +92,7 @@ test("exports a family, preserves its fork points and lets the player pick a sib
   await button(page, "연대기").click();
   await expect(event("창고를 채운 곡식")).toContainText("분기점 보존");
   await event("창고를 채운 곡식").getByRole("button", { name: "평행세계 만들기" }).click();
-  await page.getByRole("button", { name: /주민에게 곡식을/ }).click();
+  await page.getByRole("button", { name: /주민에게 곡식 나눠 주기/ }).click();
   await button(page, "일시정지").click();
   await button(page, "저장 및 불러오기").click();
   const downloading = page.waitForEvent("download");

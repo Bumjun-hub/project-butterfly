@@ -113,6 +113,7 @@ describe("annual event scheduling", () => {
       if (!offer) throw new Error("missing event");
       expect(offer.choices.length).toBeGreaterThanOrEqual(2);
       for (const choice of offer.choices) {
+        expect(choice.prompt).toBeTruthy();
         expect(choice.risk).toBeTruthy();
         expect(choice.effects.length).toBeGreaterThan(0);
         expect(choose(world, choice.id).ok).toBe(true);

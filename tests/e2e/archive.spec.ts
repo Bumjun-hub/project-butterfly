@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel("세계 시드").fill("0");
   await button(page, "세계 생성").click();
   await button(page, "다음 사건").click();
-  await page.getByRole("button", { name: /판매 대금/ }).click();
+  await page.getByRole("button", { name: /곡식을 팔아 새 농법 연구하기/ }).click();
   await button(page, "일시정지").click();
   await button(page, "다음 사건").click();
   await expect(page.getByRole("dialog")).toHaveAccessibleName("새 장터의 청원");
@@ -37,7 +37,7 @@ test("rewinds a decision after confirmation and replaces only the active future"
   await back.click();
   await button(page, "이 시점 복원").click();
   await expect(dialog).toHaveAccessibleName("창고를 채운 곡식");
-  await page.getByRole("button", { name: /주민에게 곡식을/ }).click();
+  await page.getByRole("button", { name: /주민에게 곡식 나눠 주기/ }).click();
   await expect(page.locator(".date strong")).toHaveText("2년");
   await button(page, "연대기").click();
   await expect(harvest).toContainText("주민에게 곡식을 나눈다");

@@ -35,7 +35,7 @@ test("inspects a school from the map, pauses time and follows the teacher", asyn
   await page.getByLabel("세계 시드").fill("0");
   await click(page, "세계 생성");
   await click(page, "다음 사건");
-  await page.getByRole("button", { name: /판매 대금/ }).click();
+  await page.getByRole("button", { name: /곡식을 팔아 새 농법 연구하기/ }).click();
   if (narrow) {
     await page.getByLabel("지도 조작").click();
     await click(page, "건물 둘러보기");

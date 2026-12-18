@@ -19,7 +19,7 @@ export const CONSEQUENCES = {
     title: "마을 상호부조",
     target: "stability",
     followUp: "cooperative",
-    hint: "식량이 반년치 이상이면 마을의 결속이 강해져요. 부족하면 갈등이 생겨요.",
+    hint: "식량이 반년 치 이상이면 민심과 안정이 오르고, 부족하면 둘 다 떨어져요.",
   },
   industry: {
     action: "INVEST",
@@ -43,7 +43,7 @@ export const CONSEQUENCES = {
     title: "세금의 기억",
     target: "happiness",
     followUp: "cooperative",
-    hint: "재정이 회복되지 않으면 주민의 불만이 커져요.",
+    hint: "국가 재정이 인구의 절반 이상이면 민심이 오르고, 부족하면 민심과 안정이 떨어져요.",
   },
 } as const satisfies Record<
   string,

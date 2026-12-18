@@ -12,7 +12,7 @@ test("마을 소식은 직업과 완공을 순서대로 알리고 새 세계에�
   };
   await create();
   await click("다음 사건");
-  await click(/판매 대금/);
+  await click(/곡식을 팔아 새 농법 연구하기/);
   await click("일시정지");
   const toast = page.locator(".news-toast");
   await expect(toast).toContainText("교사");

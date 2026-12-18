@@ -11,8 +11,8 @@ test("traces a delayed change back through a follow-up decision", async ({ page 
   await page.getByLabel("세계 시드").fill("0");
   await button("세계 생성").click();
   await button("다음 사건").click();
-  const study = dialog.getByRole("button", { name: /판매 대금/ });
-  await expect(study).toContainText("8년 판정 · 새 농법의 확산");
+  const study = dialog.getByRole("button", { name: /곡식을 팔아 새 농법 연구하기/ });
+  await expect(study).toContainText("8년에 안정이 40 이상이면 제자들이 새 농법을 전파해요.");
   await study.click();
   await page.getByRole("button", { name: /결과 보기/ }).click();
   await expect(dialog).toContainText("안정이 40 이상");
