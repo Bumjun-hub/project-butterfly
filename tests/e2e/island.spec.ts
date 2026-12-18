@@ -52,6 +52,15 @@ test("inspects a school from the map, pauses time and follows the teacher", asyn
   await expect(dialog).toContainText("집계 전");
   await click(page, "교사 따라가기");
   await expect(page.locator(".watch-panel")).toContainText("교사");
+  await click(page, "교사 주민 정보");
+  await expect(dialog).toHaveAccessibleName("가람 교사");
+  await expect(dialog).toContainText("농업 학당");
+  await expect(dialog).toContainText("집계 전");
+  await click(page, "일터 살펴보기");
+  await expect(dialog).toHaveAccessibleName("농업 학당");
+  await expect(dialog).toContainText("교사 · 가람");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".watch-panel")).toContainText("교사");
   await expect(page.getByRole("button", { name: "자동 진행" })).toBeVisible();
 });
 

@@ -632,6 +632,93 @@
   text-shadow: inherit;
   padding: 0 6px 4px 0;
 }
+.watch-panel .profile-open {
+  gap: 6px;
+  min-height: 28px;
+  padding-inline: 2px 10px;
+}
+.watch-panel .profile-open:hover {
+  color: #fff1b5;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.chart:has(.resident-identity) .watch-panel {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .resident-identity {
+    animation: reveal-outcome 220ms ease-out;
+  }
+}
+.resident-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 14px 0 18px;
+}
+.resident-identity img {
+  border: 2px solid #dab674;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 80%, #95723e, #143e3c 70%);
+  box-shadow:
+    0 0 0 3px #102120,
+    0 0 0 4px #aa925a80;
+}
+.resident-identity h2 {
+  margin: 0 0 4px;
+}
+.resident-identity small {
+  display: inline-block;
+  vertical-align: middle;
+  font:
+    600 14px / 1.4 system-ui,
+    sans-serif;
+  color: #ffd782;
+}
+.resident-identity p {
+  font-weight: 600;
+}
+.duty-heading {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 12px;
+  color: #f0d598;
+  font-size: 15px;
+}
+.village-yield {
+  margin-bottom: 16px;
+}
+.village-yield p {
+  font-size: 13px;
+}
+.village-yield strong {
+  display: block;
+  margin-bottom: 6px;
+}
+@media (max-width: 740px) and (max-height: 640px) and (orientation: portrait) {
+  .building-inner:has(.resident-identity) {
+    padding-block: 9px;
+  }
+  .building-inner .village-yield {
+    margin-bottom: 7px;
+  }
+  .resident-identity + .duty-heading {
+    margin-bottom: 2px;
+  }
+}
+@media (max-width: 740px) and (orientation: portrait) {
+  .resident-identity {
+    margin: 8px 0 12px;
+  }
+  .resident-identity img {
+    width: 64px;
+    height: 64px;
+  }
+  .duty-heading {
+    margin-bottom: 6px;
+  }
+}
 .watch-panel span {
   display: block;
   border-top: 1px solid var(--rim);

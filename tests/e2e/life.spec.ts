@@ -1,5 +1,32 @@
 import { expect, test } from "@playwright/test";
 
+test("opens a resident profile without losing the tracked job or advancing the clock", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button("농부").click();
+  const info = button("농부 주민 정보");
+  await info.press("Enter");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toHaveAccessibleName(/.+ 농부/);
+  const original = await dialog.getByRole("heading", { level: 2 }).innerText();
+  await expect(dialog).toContainText("광장 ↔ 경작지");
+  await expect(dialog).toContainText("첫해가 끝나면");
+  await page.keyboard.press("Escape");
+  await expect(button("농부")).toHaveAttribute("aria-pressed", "true");
+  await page.getByLabel("추가 진행 옵션").click();
+  await button("1년 진행").click();
+  await button("자동 진행").click();
+  await info.click();
+  await expect(dialog.getByRole("heading", { level: 2 })).toHaveText(original);
+  await expect(dialog).toContainText("마을 전체 · 최근 결산");
+  await expect(dialog).toContainText("식량 수확");
+  await button("관찰로 돌아가기").click();
+  await expect(button("자동 진행")).toBeVisible();
+  await expect(button("농부")).toHaveAttribute("aria-pressed", "true");
+});
 test("tracks a resident directly from the portrait row on the live map", async ({ page }, info) => {
   if (info.project.name === "chromium-desktop")
     await page.setViewportSize({ width: 1821, height: 864 });

@@ -33,6 +33,7 @@ import type { mountIsland, View } from "@/rendering/diorama";
 import { Butterfly, Icon } from "./Icon";
 import { createSession, type GameSession, SPEEDS } from "./session";
 import type { Building } from "@/rendering/village";
+import { ResidentCard, residentProfile } from "./ResidentCard";
 import { BuildingCard } from "./BuildingCard";
 import { Panel } from "./Panel";
 import { Outcome } from "./Outcome";
@@ -192,6 +193,8 @@ function Island({
   const drag = useRef<{ x: number; y: number; start: number; id: number; moved: boolean } | null>(
     null,
   );
+  const resident = focus === null ? null : residentProfile(world.seed, focus);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [inspection, inspect] = useState<Building | null>(null);
   const [hovered, showName] = useState<string | null>(null);
   const hoverFrame = useRef(0);
@@ -231,7 +234,7 @@ function Island({
       dragging,
       live: running || watching,
       motion,
-      blocked: panel !== null || !!inspection,
+      blocked: panel !== null || !!inspection || profileOpen,
       generation: mapGeneration,
       tick: world.tick,
     }),
@@ -243,6 +246,7 @@ function Island({
       onPhase,
       focus,
       inspection,
+      profileOpen,
       zoom,
       angle,
       dragging,
@@ -266,6 +270,7 @@ function Island({
       if (active) {
         onPhase("낮");
         inspect(null);
+        setProfileOpen(false);
         showName(null);
         setFlat(true);
       }
@@ -393,17 +398,29 @@ function Island({
         />
         {!flat && (
           <div ref={label} className="tracking" hidden={focus === null || !!inspection}>
-            {focus !== null && (
+            {resident && (
               <div className="watch-panel">
+                <button
+                  type="button"
+                  className="profile-open"
+                  aria-label={`${resident.role} 주민 정보`}
+                  title="주민 정보"
+                  aria-haspopup="dialog"
+                  onClick={() => {
+                    hover(null);
+                    game.pause();
+                    setProfileOpen(true);
+                  }}
+                >
+                  {resident.role}
+                  <Icon name="book" size={15} />
+                </button>
                 <button
                   type="button"
                   onClick={() => select(null)}
                   aria-label="전체"
                   title="전체 마을 보기"
                 >
-                  {typeof focus === "string"
-                    ? landmarks[focus].role
-                    : occupations.find((o) => o.id === focus)?.name}
                   <Icon name="close" size={14} />
                 </button>
                 <span>{task}</span>
@@ -454,6 +471,21 @@ function Island({
         </>
       )}
       {hovered && !panel && <span className="building-hint">{hovered}</span>}
+      {profileOpen && resident && (
+        <ResidentCard
+          game={game}
+          resident={resident}
+          task={task}
+          close={() => setProfileOpen(false)}
+          visit={(id) => {
+            const building = renderer.current?.buildings.find((b) => b.landmark === id);
+            if (building) {
+              setProfileOpen(false);
+              visit(building);
+            }
+          }}
+        />
+      )}
       {inspection && renderer.current && (
         <BuildingCard
           game={game}
